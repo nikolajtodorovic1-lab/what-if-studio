@@ -36,6 +36,8 @@ job without stopping for approval unless the idea is unclear; show the script to
    8-minute video has ~80-110 shots. A new idea gets a new setup: change the place, action, camera or overlay.
    Put a visual on every number (counter, timer, big, chart, bar, compare). Mark the one word per sentence that
    matters with `*stars*` - it becomes the green caption word.
+   Write numbers as digits ("89,000", "130 million", "3.5%", "$5", "1964", "21st"): captions show the digits and
+   the voice gets them spelled out (eighty-nine thousand), so it never reads them digit by digit.
 5. **Build:**
    ```
    .\wis.cmd board <slug>      # script -> story.json; fix every error it prints

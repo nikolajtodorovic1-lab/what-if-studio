@@ -55,7 +55,7 @@ class Kokoro:
         if voice not in self.voices:
             print(f'  voice "{voice}" not in Kokoro, using am_michael')
             voice = 'am_michael'
-        samples, sr = self.k.create(text, voice=voice, speed=speed, lang=lang)
+        samples, sr = self.k.create(spoken(text)[0], voice=voice, speed=speed, lang=lang)
         samples = trim(samples, sr)
         sf.write(out_wav, samples, sr)
         return len(samples) / sr, None
@@ -94,6 +94,65 @@ def recognizer():
     return _rec
 
 
+# ---------- numbers: the voice gets words ("89,000" -> "eighty-nine thousand"), the captions keep the digits ----------
+_ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split()
+_TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety']
+_BIG = [(10 ** 12, 'trillion'), (10 ** 9, 'billion'), (10 ** 6, 'million'), (1000, 'thousand')]
+_ORD = {'one': 'first', 'two': 'second', 'three': 'third', 'five': 'fifth', 'eight': 'eighth', 'nine': 'ninth', 'twelve': 'twelfth'}
+_SCALE = {'k': 'thousand', 'm': 'million', 'b': 'billion', 'bn': 'billion', 't': 'trillion'}
+
+
+def say_int(n):
+    if n < 0: return 'minus ' + say_int(-n)
+    if n < 20: return _ONES[n]
+    if n < 100: return _TENS[n // 10] + ('-' + _ONES[n % 10] if n % 10 else '')
+    if n < 1000: return _ONES[n // 100] + ' hundred' + (' ' + say_int(n % 100) if n % 100 else '')
+    for v, name in _BIG:
+        if n >= v: return say_int(n // v) + ' ' + name + (' ' + say_int(n % v) if n % v else '')
+
+
+def say_year(n):
+    if 2000 <= n < 2010: return say_int(n)
+    hi, lo = divmod(n, 100)
+    return say_int(hi) + (' hundred' if lo == 0 else ' oh ' + _ONES[lo] if lo < 10 else ' ' + say_int(lo))
+
+
+def say_number(s, year_ok=True):
+    """'89,000' 'eighty-nine thousand' | '3.5' 'three point five' | '1964' 'nineteen sixty-four' | '1st' 'first'"""
+    m = re.fullmatch(r'(\d+)(st|nd|rd|th)', s)
+    if m:
+        w = say_int(int(m.group(1))); last = re.split(r'[ -]', w)[-1]
+        o = _ORD.get(last) or (last[:-1] + 'ieth' if last.endswith('y') else last + 'th')
+        return w[:len(w) - len(last)] + o
+    if re.fullmatch(r'\d{4}', s) and year_ok and 1100 <= int(s) <= 2099: return say_year(int(s))
+    if re.fullmatch(r'\d{1,3}(,\d{3})+|\d+', s): return say_int(int(s.replace(',', '')))
+    m = re.fullmatch(r'(\d[\d,]*)\.(\d+)', s)
+    if m: return say_int(int(m.group(1).replace(',', ''))) + ' point ' + ' '.join(_ONES[int(d)] for d in m.group(2))
+    return None
+
+
+def spoken_word(tok):
+    """one script word -> what the voice should say (often the same word)"""
+    m = re.fullmatch(r'([^\w$£€]*)([$£€]?)(\d[\d,.]*\d|\d)(st|nd|rd|th|%|k|m|b|bn|t|s)?([^\w]*)', tok, re.I)
+    if not m: return tok
+    pre, cur, num, suf, post = m.groups(); suf = (suf or '').lower()
+    trail = ''
+    while num and num[-1] in ',.': trail = num[-1] + trail; num = num[:-1]
+    w = say_number(num + suf if suf in ('st', 'nd', 'rd', 'th') else num, year_ok=not cur and suf not in _SCALE and suf != '%')
+    if w is None: return tok
+    if suf in _SCALE: w += ' ' + _SCALE[suf]
+    elif suf == '%': w += ' percent'
+    elif suf == 's': w = (w[:-1] + 'ies') if w.endswith('y') else w + 's'      # 1960s, 90s
+    if cur: w += {'$': ' dollars', '£': ' pounds', '€': ' euros'}[cur]
+    return pre + w + trail + post
+
+
+def spoken(text):
+    """the line as the voice says it, and for each script word how many spoken words it became"""
+    toks = text.split(); outs = [spoken_word(t) for t in toks]
+    return ' '.join(outs), [len(o.split()) for o in outs]
+
+
 def align(wav, text):
     """word timings for one clip: Parakeet hears the words, difflib maps them onto the script (kit/words.py method)"""
     import numpy as np, soundfile as sf
@@ -113,8 +172,9 @@ def align(wav, text):
             heard.append([tok.strip(' ▁'), float(ts)])
         else:
             heard[-1][0] += tok
-    heard = [h for h in heard if h[0]]
-    sw = text.split()
+    heard = [[x, h[1]] for h in heard if h[0] for x in spoken_word(h[0]).split()]   # the recogniser writes digits: spell them the same way
+    script_words = text.split(); say, counts = spoken(text)
+    sw = say.split()
     nm = lambda w: re.sub(r'[^a-z0-9]', '', w.lower())
     sm = difflib.SequenceMatcher(a=[nm(w) for w in sw], b=[nm(h[0]) for h in heard], autojunk=False)
     start = [None] * len(sw)
@@ -134,10 +194,13 @@ def align(wav, text):
                 start[i] = min(dur - .05, start[lo] + .25)
             else:
                 start[i] = 0.0
+    first, k = [], 0                                 # script word i starts where its first spoken word starts
+    for c in counts: first.append(k); k += max(1, c)
     out = []
-    for i, w in enumerate(sw):
-        e = start[i + 1] if i + 1 < len(sw) else dur
-        out.append({'w': w, 's': round(start[i], 3), 'e': round(max(start[i] + .06, min(e, start[i] + 1.2) - .02), 3)})
+    for i, w in enumerate(script_words):
+        s0 = start[first[i]]; nxt = start[first[i + 1]] if i + 1 < len(script_words) else dur
+        cap = 1.2 * max(1, counts[i])
+        out.append({'w': w, 's': round(s0, 3), 'e': round(max(s0 + .06, min(nxt, s0 + cap) - .02), 3)})
     return out, f'parakeet {matched}/{len(sw)}'
 
 
@@ -161,7 +224,8 @@ def run(story_dir, engine=None, force=False, do_align=True):
                 voice = v.get('sapi_voice', '')
             key = timeline.clip_key(sg['text'], timeline.voice_for(sg, story, chars), speed, v.get('engine', 'kokoro'))
             wav = os.path.join(clips_dir, key + '.wav')
-            if not force and key in manifest and os.path.exists(wav):
+            stale = re.search(r'\d', sg['text']) and manifest.get(key, {}).get('said') != spoken(sg['text'])[0] and engine == 'kokoro'
+            if not force and key in manifest and os.path.exists(wav) and not stale:
                 continue
             todo.append((key, sg['text'], voice, wav))
     print(f'voice: {engine}, {total} lines, {len(todo)} to synthesise, {total - len(todo)} cached')
@@ -172,7 +236,7 @@ def run(story_dir, engine=None, force=False, do_align=True):
         how = 'engine'
         if words is None:
             words, how = align(wav, text) if do_align else (timeline.estimate_words(text, dur)[0], 'estimated')
-        manifest[key] = {'file': os.path.relpath(wav, story_dir).replace('\\', '/'), 'dur': round(dur, 3), 'words': words, 'voice': voice, 'text': text, 'engine': engine, 'timing': how}
+        manifest[key] = {'file': os.path.relpath(wav, story_dir).replace('\\', '/'), 'dur': round(dur, 3), 'words': words, 'voice': voice, 'text': text, 'engine': engine, 'timing': how, 'said': spoken(text)[0]}
         print(f'  [{n}/{len(todo)}] {dur:5.2f}s {voice:<11} {how:<16} {text[:70]}')
         if n % 10 == 0:
             json.dump(manifest, open(mpath, 'w', encoding='utf8'), indent=0)
