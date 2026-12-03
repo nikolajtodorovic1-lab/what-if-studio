@@ -151,7 +151,7 @@ def build(story_dir, silent=False, out=None):
     manifest_path = os.path.join(story_dir, 'audio', 'manifest.json')
     manifest = {} if silent or not os.path.exists(manifest_path) else json.load(open(manifest_path, encoding='utf8'))
     vcfg = dict(cfg['voice']); vcfg.update(story.get('voice') or {})
-    engine, speed = vcfg.get('engine', 'kokoro'), vcfg.get('speed', 1.0)
+    engine, speed = common.voice_engine(vcfg), vcfg.get('speed', 1.0)
     T = dict(cfg['timing']); T.update(story.get('timing') or {})
     scenes, voice_track, t_abs, estimated = [], [], 0.0, 0
     for i, sc0 in enumerate(story['scenes']):

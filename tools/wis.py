@@ -74,6 +74,8 @@ def doctor():
         chk('kokoro-onnx + sherpa-onnx import', True, '')
     except Exception as e:
         chk(f'kokoro-onnx + sherpa-onnx import ({str(e)[:80]})', False, 'run install.ps1; keep WIS_HOME on a short path (Windows MAX_PATH)')
+    cb = common.chatterbox_python()
+    print(f"  [{'ok' if cb else '--'}] Chatterbox voice {'(' + cb + ')' if cb else 'not installed: Kokoro will be used. Run install.ps1 to add it'}")
     print('all good' if ok else 'some checks failed (see fixes above)')
     return ok
 

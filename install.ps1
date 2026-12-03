@@ -1,7 +1,8 @@
 # What If Studio - one-time Windows setup. Safe to run again: every step checks first.
 #   powershell -ExecutionPolicy Bypass -File install.ps1             # everything
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -NoModels   # skip the ~1 GB voice models (then use: wis voice <p> --engine sapi)
-param([switch]$NoModels, [switch]$InstallMissing, [switch]$NoSkillLink)
+#   powershell -ExecutionPolicy Bypass -File install.ps1 -NoChatterbox   # skip the ~4 GB Chatterbox voice (Kokoro is used instead)
+param([switch]$NoModels, [switch]$NoChatterbox, [switch]$InstallMissing, [switch]$NoSkillLink)
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 function Say($m) { Write-Host "== $m" -ForegroundColor Cyan }
@@ -43,6 +44,18 @@ if (-not $NoModels) {
     curl.exe -fL -o $tar 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2'
     tar -xjf $tar -C $M; Remove-Item $tar
   }
+}
+
+if (-not $NoChatterbox) {
+  # Chatterbox (the default narrator voice) needs Python 3.11 + CUDA torch: its own env in %USERPROFILE%\.chatterbox (~4 GB)
+  Say 'Chatterbox voice in %USERPROFILE%\.chatterbox (about 4 GB, once)'
+  if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { winget install --silent --accept-package-agreements --accept-source-agreements astral-sh.uv; $env:Path += ";$env:LOCALAPPDATA\Microsoft\WinGet\Links" }
+  $Cb = Join-Path $env:USERPROFILE '.chatterbox\venv'; $CbPy = Join-Path $Cb 'Scripts\python.exe'
+  if (-not (Test-Path $CbPy)) { uv venv --python 3.11 $Cb }
+  uv pip install -q --python $CbPy chatterbox-tts 'setuptools<81'
+  $gpu = Get-Command nvidia-smi -ErrorAction SilentlyContinue
+  if ($gpu) { uv pip install -q --python $CbPy --reinstall torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu124 }
+  else { Write-Host '  no NVIDIA GPU found: Chatterbox will run on the CPU (slow). Consider -NoChatterbox.' -ForegroundColor Yellow }
 }
 
 if (-not $NoSkillLink) {

@@ -30,7 +30,7 @@ job without stopping for approval unless the idea is unclear; show the script to
    (an answer, a lesson or a funny final image). Split it into 4-8 `## Chapters` (each gets a title card).
 2. **Research.** Look up the real numbers, facts and studies (WebSearch). Use round, defensible figures and say
    "about", "around", "studies suggest" where it's uncertain. Never invent statistics, quotes or studies.
-3. **Length.** Words needed ≈ `minutes × 150` (Kokoro speaks ~2.7 words/s; shots add pauses). `wis board` prints the
+3. **Length.** Words needed ≈ `minutes × 150` (the voice speaks ~2.7 words/s; shots add pauses). `wis board` prints the
    exact target for the header's `minutes:`. Write within ±5 % of it; `wis fit` does the rest.
 4. **Script** → `projects/<slug>/script.txt` (format below). A new shot every 1-2 sentences (≈ every 4-8 s), so an
    8-minute video has ~80-110 shots. A new idea gets a new setup: change the place, action, camera or overlay.
@@ -41,7 +41,7 @@ job without stopping for approval unless the idea is unclear; show the script to
 5. **Build:**
    ```
    .\wis.cmd board <slug>      # script -> story.json; fix every error it prints
-   .\wis.cmd voice <slug>      # Kokoro voice + Parakeet word timings (cached per line)
+   .\wis.cmd voice <slug>      # Chatterbox voice + Parakeet word timings (cached per line; misheard lines are re-made)
    .\wis.cmd fit <slug>        # lands the length: voice speed 0.92-1.10, then pauses. Says how many words to add/cut if still off
    .\wis.cmd validate <slug>
    .\wis.cmd review <slug>     # contact sheet of every ~8th shot -> LOOK at it (Read the jpg) before the full render
@@ -61,7 +61,7 @@ job without stopping for approval unless the idea is unclear; show the script to
 ```
 title: What If You Read Every Book Ever Written?
 minutes: 8
-voice: am_michael          # narrator (Kokoro: am_michael, am_adam, am_eric, af_heart, af_bella, bm_george ...)
+voice: am_michael          # narrator: leave as is (= Chatterbox's own voice), or a recording to copy: voice: me.wav
 music: curious             # curious | playful | wonder | dark | off | path/to/file.mp3
 cast: you = hoodie #3b82f6 | mom = dress #e5577a hair=long | doc = scrubs hat=surgical acc=stethoscope af_sarah
 
@@ -75,6 +75,12 @@ you: "Just one more chapter."
 ```
 Header keys: `title minutes voice speed music cast dialogue_voice captions(on/off) blur watermark`.
 **Cast**: `name = outfit #colour [#pants] hat hair acc… glasses voice`. `you` exists even if not in the cast.
+**Voice:** the narrator is **Chatterbox** (local, free, on the GPU) in its default voice. Characters with a Kokoro voice in
+the cast (`mom = dress af_sarah`) get Chatterbox copying that Kokoro voice, so each character sounds different.
+`voice: path/to/clip.wav` (10-20 s of clean speech, a voice you have the rights to) makes the narrator copy that voice.
+Every line is checked with the speech recogniser and re-made (up to 3 takes) if a word came out wrong.
+Chatterbox has no speed setting: `wis fit` time-stretches the takes (pitch kept) without re-generating them.
+Fallback: without Chatterbox installed (or `wis voice <slug> --engine kokoro`) the Kokoro voices are used.
 Lines under an `@` line are narration; `name: "text"` is dialogue in that character's voice (the speaker talks).
 
 **`@` shot line** — parts split by `|`, each recognised by its first word:

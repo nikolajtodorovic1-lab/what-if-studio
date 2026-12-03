@@ -204,11 +204,81 @@ def align(wav, text):
     return out, f'parakeet {matched}/{len(sw)}'
 
 
+def is_ref(v):
+    return isinstance(v, str) and v.lower().endswith(('.wav', '.mp3', '.flac', '.ogg', '.m4a'))
+
+
+def chatterbox_ref(voice, kind, story_dir):
+    """the reference clip Chatterbox copies: None = its own default voice (the narrator), a file the script names
+    (`voice: me.wav`), or for characters a short clip of their Kokoro voice so each character sounds different"""
+    if is_ref(voice):
+        for base in (story_dir, common.ROOT, ''):
+            p = os.path.join(base, voice) if base else voice
+            if os.path.exists(p): return os.path.abspath(p)
+        raise SystemExit(f'voice file not found: {voice}')
+    if kind == 'narration' or not voice: return None
+    d = os.path.join(common.home(), 'voices'); os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, f'kokoro_{voice}.wav')
+    if not os.path.exists(p):
+        import soundfile as sf
+        k = Kokoro(); v = voice if voice in k.voices else 'am_adam'
+        a, sr = k.k.create('Hello there. I have been waiting for you all day, and honestly, I have so much to tell you about what happened this morning.', voice=v, speed=1.0, lang='en-gb' if v[:1] == 'b' else 'en-us')
+        sf.write(p, a, sr)
+    return p
+
+
+def tempo(src, dst, speed):
+    """trim the silence and change the speed without changing the pitch (Chatterbox has no speed control)"""
+    import soundfile as sf
+    a, sr = sf.read(src, dtype='float32'); a = trim(a, sr)
+    if abs(speed - 1) < .005:
+        sf.write(dst, a, sr); return len(a) / sr
+    tmp = dst + '.tmp.wav'; sf.write(tmp, a, sr)
+    common.run(['ffmpeg', '-v', 'error', '-y', '-i', tmp, '-filter:a', f'atempo={speed:.4f}', dst]); os.remove(tmp)
+    return sf.info(dst).duration
+
+
+def chatterbox_batch(items, v, clips_dir):
+    """items: [(raw_wav, text, ref)] -> raw clips. Lines the recogniser does not hear right are made again with another
+    seed (up to `retries` takes); the best take wins."""
+    py = common.chatterbox_python()
+    worker = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chatterbox_worker.py')
+    best = {}
+    pending = list(items)
+    for attempt in range(int(v.get('retries', 3))):
+        if not pending: break
+        jobs = [{'text': spoken(t)[0], 'out': raw + f'.take{attempt}.wav', 'ref': ref, 'seed': 1 + attempt * 101,
+                 'exaggeration': v.get('exaggeration', .5), 'cfg': v.get('cfg', .5)} for raw, t, ref in pending]
+        jf = os.path.join(clips_dir, '_jobs.json'); json.dump(jobs, open(jf, 'w', encoding='utf8'))
+        print(f'  chatterbox: {len(jobs)} lines' + (f' (take {attempt + 1}, lines that came out wrong)' if attempt else ''), flush=True)
+        r = subprocess.run([py, worker, jf], capture_output=True, text=True, encoding='utf8', errors='replace')
+        if r.returncode != 0: raise SystemExit('Chatterbox failed:\n' + (r.stderr or r.stdout)[-1500:])
+        again = []
+        for (raw, t, ref), j in zip(pending, jobs):
+            _, how = align(j['out'], t)
+            m = re.match(r'parakeet (\d+)/(\d+)', how); score = int(m.group(1)) / max(1, int(m.group(2))) if m else 0
+            if raw not in best or score > best[raw][0]:
+                if raw in best and os.path.exists(best[raw][1]): os.remove(best[raw][1])
+                best[raw] = (score, j['out'])
+            else: os.remove(j['out'])
+            if best[raw][0] < .92: again.append((raw, t, ref))
+        pending = again
+    for raw, (score, take) in best.items():
+        if os.path.exists(raw): os.remove(raw)
+        os.replace(take, raw)
+        if score < .92: print(f'  !! still not clear after all takes ({score:.0%} heard): {os.path.basename(raw)}')
+
+
 def run(story_dir, engine=None, force=False, do_align=True):
     story = json.load(open(os.path.join(story_dir, 'story.json'), encoding='utf8'))
     cfg = common.config()
     v = dict(cfg['voice']); v.update(story.get('voice') or {})
-    engine = engine or v.get('engine', 'kokoro')
+    if engine and engine != v.get('engine'):      # remember a --engine choice so the timeline finds these clips
+        story.setdefault('voice', {})['engine'] = engine; v['engine'] = engine
+        json.dump(story, open(os.path.join(story_dir, 'story.json'), 'w', encoding='utf8'), indent=1, ensure_ascii=False)
+    if v.get('engine', 'chatterbox') == 'chatterbox' and not common.chatterbox_python():
+        print('voice: Chatterbox is not installed (run install.ps1) - using Kokoro')
+    engine = common.voice_engine(v)
     speed, lang = float(v.get('speed', 1.0)), v.get('lang', 'en-us')
     chars = story.get('cast') or {}
     clips_dir = os.path.join(story_dir, 'audio', 'clips'); os.makedirs(clips_dir, exist_ok=True)
@@ -220,29 +290,41 @@ def run(story_dir, engine=None, force=False, do_align=True):
         for sg in timeline.segments_of(sc):
             total += 1
             voice = timeline.voice_for(sg, story, chars)
+            key = timeline.clip_key(sg['text'], voice, speed, engine)
             if engine == 'sapi' and not str(voice).lower().startswith('microsoft'):
                 voice = v.get('sapi_voice', '')
-            key = timeline.clip_key(sg['text'], timeline.voice_for(sg, story, chars), speed, v.get('engine', 'kokoro'))
             wav = os.path.join(clips_dir, key + '.wav')
-            stale = re.search(r'\d', sg['text']) and manifest.get(key, {}).get('said') != spoken(sg['text'])[0] and engine == 'kokoro'
+            stale = re.search(r'\d', sg['text']) and manifest.get(key, {}).get('said') != spoken(sg['text'])[0] and engine != 'sapi'
             if not force and key in manifest and os.path.exists(wav) and not stale:
                 continue
-            todo.append((key, sg['text'], voice, wav))
+            todo.append((key, sg['text'], voice, wav, sg['kind']))
     print(f'voice: {engine}, {total} lines, {len(todo)} to synthesise, {total - len(todo)} cached')
-    for n, (key, text, voice, wav) in enumerate(todo, 1):
-        if tts is None:
-            tts = Kokoro() if engine == 'kokoro' else Sapi()
-        dur, words = tts.say(text, voice, speed, lang, wav)
+    if engine == 'chatterbox':
+        # raw takes are cached by text + voice only, so `wis fit` changing the speed just re-times them (fast)
+        raws, need = {}, []
+        for key, text, voice, wav, kind in todo:
+            ref = chatterbox_ref(voice, kind, story_dir)
+            raw = os.path.join(clips_dir, 'cb_' + timeline.clip_key(text, f'{voice}|{v.get("exaggeration", .5)}|{v.get("cfg", .5)}', 1.0, 'chatterbox-raw') + '.wav')
+            raws[key] = raw
+            if force or not os.path.exists(raw): need.append((raw, text, ref))
+        need = list({r[0]: r for r in need}.values())
+        if need: chatterbox_batch(need, v, clips_dir)
+    for n, (key, text, voice, wav, kind) in enumerate(todo, 1):
+        if engine == 'chatterbox':
+            dur, words = tempo(raws[key], wav, speed), None
+        else:
+            if tts is None:
+                tts = Kokoro() if engine == 'kokoro' else Sapi()
+            dur, words = tts.say(text, voice, speed, lang, wav)
         how = 'engine'
         if words is None:
             words, how = align(wav, text) if do_align else (timeline.estimate_words(text, dur)[0], 'estimated')
         manifest[key] = {'file': os.path.relpath(wav, story_dir).replace('\\', '/'), 'dur': round(dur, 3), 'words': words, 'voice': voice, 'text': text, 'engine': engine, 'timing': how, 'said': spoken(text)[0]}
-        print(f'  [{n}/{len(todo)}] {dur:5.2f}s {voice:<11} {how:<16} {text[:70]}')
+        print(f'  [{n}/{len(todo)}] {dur:5.2f}s {str(voice)[:11]:<11} {how:<16} {text[:70]}')
         if n % 10 == 0:
             json.dump(manifest, open(mpath, 'w', encoding='utf8'), indent=0)
     json.dump(manifest, open(mpath, 'w', encoding='utf8'), indent=0)
     return manifest
-
 
 if __name__ == '__main__':
     import argparse
