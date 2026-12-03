@@ -1,8 +1,11 @@
 # What If Studio
 
 A Claude Code skill that turns a story idea into a finished long-form **"What if ...?"** YouTube video.
+(The black-and-white doodle version is [what-if-doodle](https://github.com/nikolajtodorovic1-lab/what-if-doodle).)
 You send an idea and a length; Claude researches it, writes the script, and the studio animates, voices,
 mixes and renders the whole video locally.
+
+![preview](docs/preview.jpg)
 
 - Clean stick people: black round heads, big white eyes, simple coloured outfits (hoodie, scrubs, lab coat, astronaut …)
 - Blurred illustrated backgrounds: 38 places (hospital, library, classroom, living room, office, city, space …)
