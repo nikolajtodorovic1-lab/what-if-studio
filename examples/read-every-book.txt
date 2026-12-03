@@ -1,0 +1,62 @@
+title: What If You Read Every Book Ever Written?
+minutes: 2
+voice: am_michael
+music: curious
+cast: you = hoodie #3b82f6 | mom = dress #e5577a hair=long | doc = scrubs hat=surgical acc=stethoscope | prof = labcoat glasses hair=curly | friend = tshirt #f08a24 hair=spiky
+
+@ library | you read happy | book_stack .74 n=6 @every | medium push
+What if you decided to read *every* book ever written?
+Every novel, every textbook, every cookbook. All of them.
+@ library | you shocked@million | counter "BOOKS IN THE WORLD" 0>130000000 short=true @about | wide push
+Google once counted them, and got about *130 million*.
+@ living_room | you sit_read | couch .5 | clock .82 h=1.25 | medium pan_right
+An average book takes around *six hours* to read.
+Some take two hours. Some take two weeks.
+@ void col=#2b2f45 | you think 0.3 | timer 0>780000000 h "READING TIME" pos=right @read | wide push
+So reading all of them takes about *780 million* hours.
+@ void col=#3a2b45 | you shocked 0.3 | big "89,000 YEARS" "non-stop, no sleep" @years | wide punch
+That's *89,000* years, without a single break.
+Longer than all of written history, many times over.
+
+## The Plan
+@ bedroom night | you sit_type | desk .5 | laptop .5 z=.01 | medium push
+So you make a plan. You quit everything, and you read *sixteen* hours a day.
+No phone. No games. No weekends. Just books.
+@ kitchen | mom talk worried | you read tired | two_shot
+mom: "Sweetie, have you eaten today?"
+you: "Just one more chapter."
+@ hospital | you lie_sick | doc talk worried | wide push
+After a few months, your eyes start to hurt, and your back gives up.
+You haven't seen the sun in weeks, and your plants are definitely dead.
+@ hospital | doc explain | bar "EYE HEALTH" 100>15 @eyes | medium on=doc
+Doctors warn that long hours of close reading can strain your eyes.
+And sitting all day isn't great for your heart either.
+
+## Speed Reading
+@ classroom text="1,000 WORDS / MIN" | prof explain | you sit_think 0.72 | wide pan_left
+So you try speed reading. Some people claim over *a thousand* words a minute.
+Most of us read about two hundred and fifty.
+@ classroom | prof shake_head | icon cross prof @comprehension | medium on=prof
+But studies show that when you read that fast, comprehension *drops*.
+@ library | you read dizzy | sparkles you | close you push
+You finish books, but you remember almost *nothing*.
+It's like eating a whole pizza in one bite. You can't taste it.
+
+## The Problem
+@ street | you walk>.62 | friend wave 0.82 | wide
+And while you read, the world keeps writing.
+Your friends write blogs. Your neighbor writes a novel.
+@ void col=#253a2b | you shocked 0.3 | counter "NEW BOOKS EVERY YEAR" 0>2200000 short=true @every | wide push
+Every year, more than *two million* new books come out.
+@ void col=#2b2f45 | you facepalm 0.32 | chart 1,2,3,5,8 "BOOKS LEFT TO READ" @faster | wide
+That's faster than any human could ever read them.
+For every book you finish, hundreds of new ones are waiting.
+@ space | you float 0.35 y=0.72 outfit=astronaut hat=helmet | big "IMPOSSIBLE" @never | wide drift
+So no matter how hard you try, you'd never catch up.
+Not in this lifetime. Not in a thousand lifetimes.
+
+@ library | you hold_up happy hold=book | sparkles you | medium push
+But here's the twist. You don't need to read every book.
+@ living_room evening | you sit_read happy 0.56 | mom sit_talk happy 0.34 | couch .45 | two_shot push
+Just the right ones. The ones that change how you see the world.
+So maybe start with *one* tonight.

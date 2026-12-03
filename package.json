@@ -1,0 +1,8 @@
+{
+  "name": "what-if-studio",
+  "private": true,
+  "description": "Renders What If Studio videos in headless Chromium. Installed by install.ps1.",
+  "dependencies": {
+    "playwright": "1.49.1"
+  }
+}

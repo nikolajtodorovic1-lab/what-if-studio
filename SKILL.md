@@ -1,0 +1,119 @@
+---
+name: what-if
+description: Makes a long-form "What if ...?" YouTube explainer video (16:9, 1920x1080, 30 fps, MP4 + AAC + .srt) of any length from a story idea - clean stick people with black round heads and big white eyes over blurred illustrated backgrounds (hospital, library, classroom, living room, space ...), a voice-over, word-by-word captions with a green highlighted word, animated counters, timers, charts and title cards, sound effects and music, all rendered locally on Windows. The video lands on the length the user asks for. Use when the user runs /what-if or asks for a "what if" video, a long-form stick-figure / stickman explainer, or a hypothetical-scenario video for YouTube.
+---
+
+# /what-if
+
+```
+idea ─► research ─► script.txt ─► story.json ─► voice ─► fit length ─► review ─► render ─► mix ─► MP4 + .srt ─► QC
+                    you write      wis board    wis voice  wis fit      wis review  wis render wis mix wis final   wis qc
+```
+The studio is this skill's folder (the repo root). Everything runs through `wis.cmd` (Windows, PowerShell or Git Bash):
+`.\wis.cmd <command> <project>` where a project is a folder in `projects/`. Finished videos go to `output/<project>.mp4`.
+First use on a machine: `powershell -ExecutionPolicy Bypass -File install.ps1`, then `.\wis.cmd doctor` must say all good.
+
+The user gives a story idea and, optionally, a length ("10 minutes"). Default length: **8 minutes**. Do the whole
+job without stopping for approval unless the idea is unclear; show the script to the user only when they asked to see it first.
+
+## Style (match it every time)
+- Second person: "What if **you** ...?" The viewer is the main character, `you`, in a blue hoodie, in nearly every shot.
+- Simple, clean, a little funny. Real numbers (sourced), concrete images, one idea per sentence, short sentences.
+- Black round heads, big white eyes, simple coloured bodies; backgrounds are detailed but **blurred** so people pop.
+- Captions: Poppins Bold white, 1-4 words at a time, popping in word by word, **one green word** per caption.
+- Numbers get overlays: counters counting up ("BOOKS READ 33,582" in yellow), timers, bars, charts, big words.
+
+## Steps
+1. **Idea → angle.** Turn the idea into a "What if ...?" title and a story arc that escalates:
+   *hook* (the premise in one line + the most surprising number) → *first day / first steps* → *it gets harder*
+   (body, money, people, science) → *the twist or limit* (why it fails or what it really costs) → *the ending*
+   (an answer, a lesson or a funny final image). Split it into 4-8 `## Chapters` (each gets a title card).
+2. **Research.** Look up the real numbers, facts and studies (WebSearch). Use round, defensible figures and say
+   "about", "around", "studies suggest" where it's uncertain. Never invent statistics, quotes or studies.
+3. **Length.** Words needed ≈ `minutes × 150` (Kokoro speaks ~2.7 words/s; shots add pauses). `wis board` prints the
+   exact target for the header's `minutes:`. Write within ±5 % of it; `wis fit` does the rest.
+4. **Script** → `projects/<slug>/script.txt` (format below). A new shot every 1-2 sentences (≈ every 4-8 s), so an
+   8-minute video has ~80-110 shots. A new idea gets a new setup: change the place, action, camera or overlay.
+   Put a visual on every number (counter, timer, big, chart, bar, compare). Mark the one word per sentence that
+   matters with `*stars*` - it becomes the green caption word.
+5. **Build:**
+   ```
+   .\wis.cmd board <slug>      # script -> story.json; fix every error it prints
+   .\wis.cmd voice <slug>      # Kokoro voice + Parakeet word timings (cached per line)
+   .\wis.cmd fit <slug>        # lands the length: voice speed 0.92-1.10, then pauses. Says how many words to add/cut if still off
+   .\wis.cmd validate <slug>
+   .\wis.cmd review <slug>     # contact sheet of every ~8th shot -> LOOK at it (Read the jpg) before the full render
+   .\wis.cmd render <slug>     # ~150 fps with NVENC; only changed shots re-render
+   .\wis.cmd mix <slug>; .\wis.cmd final <slug>; .\wis.cmd qc <slug>
+   ```
+   Or `.\wis.cmd build <slug>` for all of it in one go (still look at the review sheet).
+   If `fit` says the script is too short/long, add or cut sentences, then `board`, `voice`, `fit` again.
+   After editing the script, `board` keeps the speed and pauses `fit` chose.
+6. **Check.** Read `projects/<slug>/build/contact_sheet.jpg` and a few frames (`wis stills <slug> s012@50%,s040@30%`).
+   Look for: people hidden behind overlays or captions, two people on top of each other, props floating, an overlay
+   cut off at the edge, the same setup three times in a row. Fix in the script and re-run `board` → `render`
+   (unchanged shots are cached).
+7. **Deliver** `output/<slug>.mp4` + `output/<slug>.srt` with the length, and offer a title, description and thumbnail idea.
+
+## script.txt format
+```
+title: What If You Read Every Book Ever Written?
+minutes: 8
+voice: am_michael          # narrator (Kokoro: am_michael, am_adam, am_eric, af_heart, af_bella, bm_george ...)
+music: curious             # curious | playful | wonder | dark | off | path/to/file.mp3
+cast: you = hoodie #3b82f6 | mom = dress #e5577a hair=long | doc = scrubs hat=surgical acc=stethoscope af_sarah
+
+## The Plan                                  <- chapter: title card on the next shot + a fade
+@ library | you read happy | book_stack .74 n=6 @every | counter "BOOKS READ" 0>33582 @every | medium push
+What if you decided to read *every* book ever written?
+Every novel, every textbook, every cookbook.
+@ kitchen | mom talk worried | you read tired | two_shot
+mom: "Sweetie, have you eaten today?"
+you: "Just one more chapter."
+```
+Header keys: `title minutes voice speed music cast dialogue_voice captions(on/off) blur watermark`.
+**Cast**: `name = outfit #colour [#pants] hat hair acc… glasses voice`. `you` exists even if not in the cast.
+Lines under an `@` line are narration; `name: "text"` is dialogue in that character's voice (the speaker talks).
+
+**`@` shot line** — parts split by `|`, each recognised by its first word:
+| part | syntax | examples |
+|---|---|---|
+| location (first) | `place [day/night/evening] [lighting] [key=val] ["board text"]` | `@ classroom text="1,000 WORDS / MIN"`, `@ void col=#2b2f45`, `@ space` |
+| actor | `name action [expression] [x 0-1] [left/right] [outfit] [hat] [held prop] [#col] [y=] [scale=] [hold=]` + timed `action@word`, `expr@word`, `walk>.8@word` | `you shocked@million`, `doc explain worried 0.7`, `you float 0.35 y=0.72 outfit=astronaut hat=helmet` |
+| prop | `type [x] [z=] [y=] [scale=] [@word] [pop/drop/grow/float/spin] [count=1>200] [n=]` | `couch .45`, `money_pile .78 @million drop`, `book_stack .7 count=1>40` |
+| overlay | `type "text" ["sub"] [0>N] [@word] [pos=] [key=val]` | `counter "BOOKS READ" 0>33582 @every`, `big "89,000 YEARS" "non-stop"`, `timer 0>780000000 h "READING TIME"`, `bar "EYE HEALTH" 100>15`, `chart 1,2,3,5,8 "BOOKS LEFT"`, `compare "YOU" "250 wpm" "SPEED READER" "1,000 wpm"`, `icon cross prof @fast`, `list "No phone" "No games"`, `date "DAY 1"`, `label "you" you`, `quote "..." "Author"` |
+| fx | `type [target] [@word]` | `sparkles you`, `confetti @won`, `shake @boom`, `sweat you` |
+| sound | `sfx name [@word]` | `sfx cash @money`, `sfx record_scratch @but` |
+| camera | `shot [move] [on=name or a+b] [@word]` (several = keys over time) | `medium push`, `close you push`, `wide @but`, `medium on=doc` |
+| transition | one word | `whip`, `fade`, `dissolve`, `zoom`, `flash`, `slide`, `cut` |
+
+`@word` times something on a spoken word of that shot (`@every`, `@million#2` for the 2nd one, `@50%`, `@1.5` s).
+Counters: `short=true` prints 130M instead of 130,000,000. Overlay positions: `top top_left top_right center left right bottom`.
+Layout is automatic when you give no x: 1 person centre (left if a side overlay is up), 2 people facing each other,
+props on the free side, beds under lying people, a desk in front of the person sitting at it, camera varied shot to shot.
+
+## Catalog (`.\wis.cmd catalog` prints the live list)
+- **Locations (38):** void, studio, bedroom, living_room, kitchen, office, classroom, library, hospital, lab, street, city, suburb, park, forest, beach, desert, mountain, snow, space, mars, underwater, gym, restaurant, supermarket, courtroom, prison, stage, tv_studio, bank, airplane, car, bathroom, farm, hallway, volcano, cave, map. `void col=#hex` = plain gradient for number/graph shots.
+- **Actions (76):** idle stand talk explain point point_up present wave think scratch_head shrug cheer celebrate clap shocked surprised panic facepalm sad cry angry scared cower sick cough tired yawn stretch look search count hands_hips proud arms_crossed pray hug walk run jump dance exercise lift nod shake_head fall faint dizzy float swim sit sit_talk sit_think sit_sad sit_type type sit_read sit_phone sit_eat drive lie sleep lie_sick read phone call eat drink write hold hold_up give carry push throw shoot sneak
+- **Expressions (36):** neutral calm happy smile excited laughing proud love starry sad cry worried nervous angry furious determined shocked surprised scared terrified sleepy tired bored sleeping thinking confused suspicious smug sick pain disgusted dizzy dead relieved embarrassed crazy
+- **Outfits:** tshirt hoodie sweater jacket scrubs labcoat suit shirt dress gown pajamas uniform astronaut chef vest tank jumpsuit robe apron none · **Hats:** cap beanie hardhat chef surgical crown party tophat cowboy grad police helmet headphones glasses sunglasses bow halo wizard viking · **Hair:** long pigtails bun ponytail spiky curly afro mohawk bald · **Acc:** stethoscope tie badge nametag backpack medal scarf necklace cape
+- **Props (51):** bed hospital_bed desk table chair office_chair couch tv laptop computer book_stack bookshelf money_pile money_bag gold_bars coin box door plant lamp fridge car bike tree house rocket sign whiteboard podium trophy cake food_table iv_stand heart_monitor clock calendar globe microphone dog cat ball gift suitcase trash_can toilet battery bulb skull heart cloud crowd
+- **Held (35):** book phone cup burger pizza apple pen sign briefcase money cash_fan coin pill pills syringe flashlight umbrella flower trophy gift key map barbell box bag ball microphone camera sword torch letter newspaper controller bottle knife_fork
+- **FX:** shake punch flash confetti money_rain rain snow sparkles hearts zzz sweat question exclaim idea anger puff speedlines glow
+- **Overlays:** counter big title chapter label date timer bar list compare chart icon cross_out flash_text quote · **Icons:** check cross question exclaim heart money skull warning idea zzz arrow_up arrow_down fire clock globe brain battery_low star trophy
+- **Shots:** wide establishing full medium medium_close close closeup ecu group two_shot · **Moves:** still drift push pull zoom_in pan_left pan_right tilt_up tilt_down shake · **Lighting:** day night evening warm cold dark dream flashback danger toxic
+- **Sounds:** applause bell boing cash clock crowd_cheer crowd_gasp ding door drumroll fanfare glass heartbeat impact monitor_beep phone_ring plane pop punch rain record_scratch riser scribble slide sparkle sting swish thud tick ticks traffic waves whip whoosh … Most sounds are added automatically (transitions, counters, fx, props, ambience per location).
+
+## Directing tips
+- Hook (first 10 s): the premise + the wildest number on screen, camera pushing in. No title card before it.
+- Show, don't decorate: the action on screen is what the sentence says (eats → `eat`, can't sleep → `lie` + `zzz`).
+- Alternate: person shot → number shot (`void` + counter/big/chart) → two-person scene → back.
+- Two people talking: `two_shot`; one explaining: `medium on=doc`; reveals: `close you push` + `shocked@word`.
+- Body/health beats: `hospital` + `doc`; science: `lab` + `prof`; money: `bank` + `money_pile`; the future: `space`/`city night`.
+- End on an answer and a warm image (`living_room evening`, sitting together, `happy`).
+
+## Files
+`engine/` canvas engine (stick people, actions, props, backdrops, overlays, camera, captions) · `tools/wis.py` CLI ·
+`tools/board.py` script parser · `tools/tts.py` voice · `tools/mix.py` sound · `config.json` defaults (optional) ·
+`examples/read-every-book.txt` a complete 2-minute script · voice models + Python live in `%USERPROFILE%\.what-if-studio`
+(or a Football Cartoon Studio install in `%USERPROFILE%\.football-studio` is reused).

@@ -1,0 +1,136 @@
+// What If Studio — on-screen graphics drawn over the picture (screen pixels, not moved by the camera):
+// counter ("BOOKS READ 33,582"), big number / word, title card, chapter card, label, date, timer, bar, checklist,
+// compare, chart, icons. Every overlay: { type, at, until?, ... } with times in scene seconds.
+'use strict';
+(function () {
+const W = 1920, H = 1080;
+const YEL = '#ffd23f', GRN = '#5ee35a', RED = '#ff5a4f';
+const POS = { top: [960, 150], top_left: [380, 150], top_right: [1540, 150], center: [960, 470], left: [430, 470], right: [1490, 470], bottom: [960, 800] };
+function fmt(v, o) {
+  const dec = o.decimals != null ? o.decimals : (Math.abs(o.to - (o.from || 0)) < 10 && (o.to % 1) ? 1 : 0);
+  let s = Number(v).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  if (o.short) { const a = Math.abs(v); s = a >= 1e12 ? (v / 1e12).toFixed(1) + 'T' : a >= 1e9 ? (v / 1e9).toFixed(1) + 'B' : a >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : a >= 1e3 ? Math.round(v).toLocaleString('en-US') : s; s = s.replace('.0', ''); }
+  return (o.prefix || '') + s + (o.suffix || '');
+}
+// top, unless a face is up there: then the free top corner
+function autoPos(o, p) {
+  if (o._pos) return o._pos; o._pos = 'top';
+  if (p && p.tracks) { const t0 = p._t || 0; for (const tr of p.tracks) { const s = p.screenOf(tr.key); if (s && s.headTop < 300 && Math.abs(s.x - 960) < 420) { o._pos = s.x < 960 ? 'top_right' : 'top_left'; break; } } }
+  return o._pos;
+}
+function popIn(lt) { return lt < 0 ? 0 : EASE.back(clamp(lt / .28)); }
+function shadowText(ctx, str, x, y, size, fill, font = 'Poppins', weight = 700, align = 'center', sw) {
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = size * .18; ctx.shadowOffsetY = size * .06;
+  text(ctx, str, x, y, size, fill, '#101014', sw == null ? size * .16 : sw, font, weight, align); ctx.restore();
+  text(ctx, str, x, y, size, fill, '#101014', 0, font, weight, align);
+}
+const OV = {
+  // the signature what-if counter: white label over a big yellow number that counts up
+  counter(ctx, o, lt, sc, p) {
+    const [x, y] = POS[o.pos || autoPos(o, p)] || POS.top; const k = popIn(lt); if (k <= 0) return;
+    const d = o.dur != null ? o.dur : Math.max(.6, Math.min(3, (o.until != null ? o.until : sc.dur) - (o.at || 0) - .3));
+    const pe = EASE.out(clamp(lt / d)); const v = (o.from || 0) + ((o.to || 0) - (o.from || 0)) * (o.ease === 'linear' ? clamp(lt / d) : pe);
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    if (o.label) shadowText(ctx, String(o.label).toUpperCase(), 0, -62, 46, '#ffffff');
+    shadowText(ctx, fmt(o.round === false ? v : Math.round(v * Math.pow(10, o.decimals || 0)) / Math.pow(10, o.decimals || 0), o), 0, 22, o.size || 112, o.col || YEL);
+    ctx.restore();
+  },
+  big(ctx, o, lt) { // a big word or number in the middle
+    const [x, y] = POS[o.pos || 'center'] || POS.center; const k = popIn(lt); if (k <= 0) return;
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.rotate((o.tilt || 0) * k);
+    const sz = fitText(ctx, o.text, o.maxW || 1500, o.size || 150, o.font || 'Poppins', 700);
+    shadowText(ctx, o.text, 0, 0, sz, o.col || YEL, o.font || 'Poppins');
+    if (o.sub) shadowText(ctx, o.sub, 0, sz * .62, sz * .34, '#ffffff');
+    ctx.restore();
+  },
+  title(ctx, o, lt, sc) { // video title / chapter title card: dark band, white title, yellow kicker
+    const a = clamp(lt / .35) * (o.until != null ? 1 : 1); if (a <= 0) return; const out = o.until != null ? clamp((o.until - (o.at || 0) - lt) / .35) : 1;
+    ctx.save(); ctx.globalAlpha = Math.min(a, out);
+    ctx.fillStyle = 'rgba(10,10,16,.55)'; ctx.fillRect(0, 380, W, 320);
+    const e = EASE.out(clamp(lt / .5));
+    if (o.kicker) shadowText(ctx, String(o.kicker).toUpperCase(), 960 - (1 - e) * 80, 455, 48, YEL);
+    const sz = fitText(ctx, o.text, 1600, o.size || 104, 'Poppins', 700);
+    shadowText(ctx, o.text, 960 + (1 - e) * 80, o.kicker ? 575 : 540, sz, '#ffffff');
+    ctx.restore();
+  },
+  chapter(ctx, o, lt) { o = Object.assign({ kicker: o.n != null ? `PART ${o.n}` : o.kicker }, o); OV.title(ctx, o, lt); },
+  label(ctx, o, lt, sc, p) { // a tag pointing at an actor or a spot: { text, target | x,y }
+    const k = popIn(lt); if (k <= 0) return; let x = o.x != null ? o.x * W : 960, y = o.y != null ? o.y * H : 300;
+    if (o.target && p) { const a = p.screenOf(o.target); if (a) { x = a.x; y = a.headTop - 70; } }
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.font = '700 44px Poppins'; const w = ctx.measureText(o.text).width + 50;
+    rrect(ctx, -w / 2, -38, w, 66, 16); ctx.fillStyle = o.col || '#ffffff'; ctx.fill(); pathPts(ctx, [[-16, 26], [16, 26], [0, 46]]); ctx.fill();
+    text(ctx, o.text, 0, -4, 44, o.textCol || '#151517', null, 0, 'Poppins', 700); ctx.restore();
+  },
+  date(ctx, o, lt) { // "DAY 3" / "YEAR 2050" stamp, top left
+    const k = popIn(lt); if (k <= 0) return; ctx.save(); ctx.translate(90 + (1 - k) * -200, 100); ctx.font = '700 54px Poppins'; const w = ctx.measureText(o.text).width + 60;
+    rrect(ctx, 0, -44, w, 88, 14); ctx.fillStyle = 'rgba(10,10,16,.7)'; ctx.fill(); rrect(ctx, 0, -44, 14, 88, [14, 0, 0, 14]); ctx.fillStyle = o.col || YEL; ctx.fill();
+    text(ctx, o.text, 37, 2, 54, '#fff', null, 0, 'Poppins', 700, 'left'); ctx.restore();
+  },
+  timer(ctx, o, lt, sc) { // a clock counting time: from/to in seconds, minutes or hours ({unit})
+    const k = popIn(lt); if (k <= 0) return; const d = o.dur || Math.max(.6, (sc.dur - (o.at || 0)) * .8); const v = lerp(o.from || 0, o.to || 0, EASE.inOut(clamp(lt / d)));
+    const unit = o.unit || 'h'; let s; if (unit === 'clock') { const m = Math.floor(v) % 1440; s = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; } else s = `${Math.floor(v).toLocaleString('en-US')} ${({ s: 'SEC', m: 'MIN', h: 'HOURS', d: 'DAYS', y: 'YEARS' })[unit] || unit}`;
+    const fin = unit === 'clock' ? s : `${Math.floor(Math.max(o.from || 0, o.to || 0)).toLocaleString('en-US')} ${({ s: 'SEC', m: 'MIN', h: 'HOURS', d: 'DAYS', y: 'YEARS' })[unit] || unit}`;
+    ctx.font = '700 72px Poppins'; const tw = ctx.measureText(fin).width; let [x, y] = POS[o.pos || 'top_right'] || POS.top_right; x = clamp(x, 280, W - 60 - (tw - 110)); // the clock sits left of the text and never overlaps it
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    circle(ctx, -170, 0, 44); fillStroke(ctx, '#fff', 7, '#101014'); const a = lt * 4; strokeLine(ctx, [[-170, 0], [-170 + Math.sin(a) * 30, -Math.cos(a) * 30]], 6, '#101014'); strokeLine(ctx, [[-170, 0], [-170 + Math.sin(a / 12) * 20, -Math.cos(a / 12) * 20]], 8, '#101014');
+    if (o.label) shadowText(ctx, String(o.label).toUpperCase(), -106, -50, 36, '#fff', 'Poppins', 700, 'left');
+    shadowText(ctx, s, -106, 14, 72, o.col || YEL, 'Poppins', 700, 'left'); ctx.restore();
+  },
+  bar(ctx, o, lt, sc) { // a meter: { label, from, to (0..100) }
+    const k = popIn(lt); if (k <= 0) return; const d = o.dur || 1.2; const v = clamp(lerp(o.from != null ? o.from : 0, o.to != null ? o.to : 100, EASE.out(clamp(lt / d))) / 100);
+    const [x, y] = POS[o.pos || 'top'] || POS.top; ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    if (o.label) shadowText(ctx, String(o.label).toUpperCase(), 0, -64, 42, '#fff');
+    rrect(ctx, -300, -26, 600, 52, 26); fillStroke(ctx, 'rgba(10,10,16,.6)', 6, '#fff');
+    const col = o.col || (v > .5 ? GRN : v > .2 ? YEL : RED); rrect(ctx, -292, -18, Math.max(36, 584 * v), 36, 18); ctx.fillStyle = col; ctx.fill();
+    shadowText(ctx, `${Math.round(v * 100)}%`, 0, 64, 40, '#fff'); ctx.restore();
+  },
+  list(ctx, o, lt, sc) { // items appear one by one: { items: [..], gap: s }
+    const items = o.items || []; const gap = o.gap || Math.max(.5, (sc.dur - (o.at || 0) - .5) / Math.max(1, items.length)); const x0 = o.x != null ? o.x * W : 1180;
+    items.forEach((it, i) => { const k = popIn(lt - i * gap); if (k <= 0) return; ctx.save(); ctx.translate(x0, 300 + i * 110); ctx.scale(k, k); circle(ctx, 0, 0, 30); ctx.fillStyle = o.col || GRN; ctx.fill(); text(ctx, o.icon || '✓', 0, 2, 38, '#fff', null, 0, 'Poppins', 700); shadowText(ctx, it, 56, 0, 52, '#fff', 'Poppins', 700, 'left'); ctx.restore(); });
+  },
+  compare(ctx, o, lt) { // two columns: { left:{label,value}, right:{label,value} }
+    const k = popIn(lt); if (k <= 0) return; ctx.save(); ctx.globalAlpha = k;
+    for (const [side, d, col] of [[-1, o.left || {}, o.colL || '#5aa9ff'], [1, o.right || {}, o.colR || RED]]) { const x = 960 + side * 430; shadowText(ctx, String(d.label || '').toUpperCase(), x, 150, 44, '#fff'); shadowText(ctx, String(d.value || ''), x, 245, 96, col); }
+    shadowText(ctx, 'VS', 960, 200, 70, YEL); ctx.restore();
+  },
+  chart(ctx, o, lt) { // a line that grows: { values: [..], label, col }
+    const vs = o.values || [1, 2, 4, 8, 16]; const p = EASE.inOut(clamp(lt / (o.dur || 1.8))); const sh = o.pos === 'center' ? 0 : o.pos === 'left' ? -330 : 330; const x0 = 560 + sh, x1 = 1360 + sh, y0 = 640, y1 = 200; /* right of a person standing at x .3 by default */ const mx = Math.max(...vs), mn = Math.min(0, ...vs);
+    ctx.save(); ctx.globalAlpha = clamp(lt / .3); rrect(ctx, x0 - 60, y1 - 90, x1 - x0 + 120, y0 - y1 + 150, 24); ctx.fillStyle = 'rgba(10,10,16,.6)'; ctx.fill();
+    strokeLine(ctx, [[x0, y1 - 10], [x0, y0], [x1 + 10, y0]], 6, '#fff');
+    if (o.label) shadowText(ctx, String(o.label).toUpperCase(), (x0 + x1) / 2, y1 - 45, 40, '#fff');
+    const pts = vs.map((v, i) => [x0 + i / (vs.length - 1) * (x1 - x0), y0 - (v - mn) / (mx - mn || 1) * (y0 - y1)]);
+    const n = p * (pts.length - 1), i = Math.floor(n), f = n - i; const draw = pts.slice(0, i + 1); if (i < pts.length - 1) draw.push([lerp(pts[i][0], pts[i + 1][0], f), lerp(pts[i][1], pts[i + 1][1], f)]);
+    if (draw.length > 1) strokeLine(ctx, draw, 12, o.col || (vs[vs.length - 1] >= vs[0] ? GRN : RED)); const e = draw[draw.length - 1]; circle(ctx, e[0], e[1], 14); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+  },
+  icon(ctx, o, lt, sc, p) { // a big pop-up symbol: check, cross, question, exclaim, heart, money, skull, warning, idea, zzz, arrow_up, arrow_down
+    const k = popIn(lt); if (k <= 0) return; let x = o.x != null ? o.x * W : 1500, y = o.y != null ? o.y * H : 300;
+    if (o.target && p) { const a = p.screenOf(o.target); if (a) { x = a.x + (o.dx || 120); y = a.headTop - 40; } }
+    ctx.save(); ctx.translate(x, y + Math.sin(lt * 3) * 6); ctx.scale(k * (o.size || 1), k * (o.size || 1)); ICON[o.icon || o.name || 'check'](ctx, lt); ctx.restore();
+  },
+  cross_out(ctx, o, lt) { const p = EASE.out(clamp(lt / .3)); if (p <= 0) return; const r = o.r || 300, x = (o.x != null ? o.x : .5) * W, y = (o.y != null ? o.y : .45) * H; ctx.save(); strokeLine(ctx, [[x - r, y - r * .6], [x - r + 2 * r * p, y - r * .6 + 1.2 * r * p]], 30, RED); if (p > .5) strokeLine(ctx, [[x + r, y - r * .6], [x + r - 2 * r * (p - .5) * 2, y - r * .6 + 1.2 * r * (p - .5) * 2]], 30, RED); ctx.restore(); },
+  flash_text(ctx, o, lt) { const k = popIn(lt); if (k <= 0) return; ctx.save(); ctx.translate(960, 540); ctx.rotate(-.06); ctx.scale(k, k); const sz = fitText(ctx, o.text, 1600, o.size || 200, 'Anton', 400); shadowText(ctx, String(o.text).toUpperCase(), 0, 0, sz, o.col || YEL, 'Anton', 400); ctx.restore(); },
+  quote(ctx, o, lt) { const k = clamp(lt / .4); if (k <= 0) return; ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = 'rgba(10,10,16,.6)'; rrect(ctx, 260, 330, 1400, 300, 30); ctx.fill(); const sz = fitText(ctx, '"' + o.text + '"', 1260, 62, 'Poppins', 700); shadowText(ctx, '"' + o.text + '"', 960, 450, sz, '#fff'); if (o.by) shadowText(ctx, '- ' + o.by, 960, 560, 40, YEL); ctx.restore(); },
+};
+const ICON = {
+  check: c => { circle(c, 0, 0, 70); fillStroke(c, GRN, 8, '#101014'); strokeLine(c, [[-32, 0], [-8, 26], [36, -26]], 18, '#fff'); },
+  cross: c => { circle(c, 0, 0, 70); fillStroke(c, RED, 8, '#101014'); strokeLine(c, [[-28, -28], [28, 28]], 18, '#fff'); strokeLine(c, [[28, -28], [-28, 28]], 18, '#fff'); },
+  question: c => text(c, '?', 0, 0, 170, YEL, '#101014', 14, 'Poppins', 700),
+  exclaim: c => text(c, '!', 0, 0, 170, RED, '#101014', 14, 'Poppins', 700),
+  heart: (c, t) => { const k = 1 + Math.sin(t * 7) * .06; c.scale(60 * k, 60 * k); c.beginPath(); c.moveTo(0, .9); c.bezierCurveTo(-1.4, -.1, -.7, -1.2, 0, -.4); c.bezierCurveTo(.7, -1.2, 1.4, -.1, 0, .9); fillStroke(c, '#ff4d6d', .1, '#101014'); },
+  money: c => { rrect(c, -90, -50, 180, 100, 14); fillStroke(c, '#6dbb63', 8, '#101014'); text(c, '$', 0, 2, 80, '#2f6b2a', null, 0, 'Poppins', 700); },
+  skull: c => { circle(c, 0, -15, 62); fillStroke(c, '#f3efe6', 8, '#101014'); rrect(c, -36, 30, 72, 40, 10); fillStroke(c, '#f3efe6', 8, '#101014'); for (const s of [-1, 1]) { circle(c, s * 24, -15, 18); c.fillStyle = '#101014'; c.fill(); } },
+  warning: c => { pathPts(c, [[0, -80], [84, 64], [-84, 64]]); fillStroke(c, YEL, 10, '#101014'); text(c, '!', 0, 14, 90, '#101014', null, 0, 'Poppins', 700); },
+  idea: c => { const g = c.createRadialGradient(0, -10, 10, 0, -10, 130); g.addColorStop(0, 'rgba(255,240,140,.7)'); g.addColorStop(1, 'rgba(255,240,140,0)'); c.fillStyle = g; c.fillRect(-130, -140, 260, 260); circle(c, 0, -20, 55); fillStroke(c, '#ffe86a', 8, '#101014'); rrect(c, -26, 32, 52, 34, 6); fillStroke(c, '#9aa3ad', 6, '#101014'); },
+  zzz: (c, t) => { for (let i = 0; i < 3; i++) { const k = ((t * .8 + i / 3) % 1); c.globalAlpha = Math.sin(k * Math.PI); text(c, 'Z', i * 34 + k * 30, -k * 120, 50 + i * 14, '#fff', '#101014', 8, 'Poppins', 700); } c.globalAlpha = 1; },
+  arrow_up: c => { pathPts(c, [[0, -90], [70, -10], [28, -10], [28, 80], [-28, 80], [-28, -10], [-70, -10]]); fillStroke(c, GRN, 8, '#101014'); },
+  arrow_down: c => { pathPts(c, [[0, 90], [70, 10], [28, 10], [28, -80], [-28, -80], [-28, 10], [-70, 10]]); fillStroke(c, RED, 8, '#101014'); },
+  fire: (c, t) => { const f = Math.sin(t * 18) * 6; c.beginPath(); c.moveTo(0, 70); c.bezierCurveTo(-70, 60, -60, -10, -20, -50 + f); c.bezierCurveTo(-10, -20, 10, -20, 0, -90 - f); c.bezierCurveTo(50, -40, 70, 40, 0, 70); fillStroke(c, '#ff8a2a', 8, '#101014'); },
+  clock: (c, t) => { circle(c, 0, 0, 70); fillStroke(c, '#fff', 8, '#101014'); strokeLine(c, [[0, 0], [Math.sin(t * 3) * 48, -Math.cos(t * 3) * 48]], 8, '#101014'); strokeLine(c, [[0, 0], [30, 0]], 10, '#101014'); },
+  globe: (c, t) => { circle(c, 0, 0, 70); fillStroke(c, '#3b82f6', 8, '#101014'); c.save(); circle(c, 0, 0, 66); c.clip(); c.fillStyle = '#5fb35a'; for (const [x, y, r] of [[-20, -20, 28], [30, 15, 24], [-5, 40, 18]]) { ellipse(c, ((x + t * 20) % 140 + 140) % 140 - 70, y, r, r * .7); c.fill(); } c.restore(); },
+  brain: c => { for (const [x, y, r] of [[-30, -20, 40], [20, -30, 42], [40, 10, 36], [-35, 20, 36], [5, 25, 38]]) { circle(c, x, y, r); fillStroke(c, '#ff9ab5', 7, '#101014'); } },
+  battery_low: c => { rrect(c, -80, -40, 150, 80, 12); fillStroke(c, '#fff', 8, '#101014'); rrect(c, 72, -16, 14, 32, 4); c.fillStyle = '#101014'; c.fill(); rrect(c, -70, -30, 30, 60, 6); c.fillStyle = RED; c.fill(); },
+  star: c => star5(c, 0, 0, 80, 0, YEL, 8),
+  trophy: c => { c.scale(300, 300); c.translate(0, .2); WIS.Props.P.trophy(c, {}); },
+};
+WIS.OV = OV; WIS.OVNames = Object.keys(OV); WIS.ICON = ICON; WIS.iconNames = Object.keys(ICON); WIS.shadowText = shadowText;
+})();
