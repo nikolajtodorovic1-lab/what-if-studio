@@ -21,6 +21,8 @@ job without stopping for approval unless the idea is unclear; show the script to
 - Simple, clean, a little funny. Real numbers (sourced), concrete images, one idea per sentence, short sentences.
 - Black round heads, big white eyes, simple coloured bodies; backgrounds are detailed but **blurred** so people pop.
 - Captions: Poppins Bold white, 1-4 words at a time, popping in word by word, **one green word** per caption.
+- Film look (automatic): depth of field (far and near things blurred), soft bloom, fine grain, a `CHAPTER n` pill top
+  left, a name tag over dialogue captions, seats under everyone sitting, people (`extras=`) in public places.
 - Numbers get overlays: counters counting up ("BOOKS READ 33,582" in yellow), timers, bars, charts, big words.
 
 ## Steps
@@ -86,10 +88,11 @@ Lines under an `@` line are narration; `name: "text"` is dialogue in that charac
 **`@` shot line** — parts split by `|`, each recognised by its first word:
 | part | syntax | examples |
 |---|---|---|
-| location (first) | `place [day/night/evening] [lighting] [key=val] ["board text"]` | `@ classroom text="1,000 WORDS / MIN"`, `@ void col=#2b2f45`, `@ space` |
+| location (first) | `place [day/night/evening] [lighting] [key=val] ["board text"]` | `@ classroom text="1,000 WORDS / MIN"`, `@ void col=#2b2f45`, `@ restaurant extras=6` (background people), `@ park dof=8` |
 | actor | `name action [expression] [x 0-1] [left/right] [outfit] [hat] [held prop] [#col] [y=] [scale=] [hold=]` + timed `action@word`, `expr@word`, `walk>.8@word` | `you shocked@million`, `doc explain worried 0.7`, `you float 0.35 y=0.72 outfit=astronaut hat=helmet` |
 | prop | `type [x] [z=] [y=] [scale=] [@word] [pop/drop/grow/float/spin] [count=1>200] [n=]` | `couch .45`, `money_pile .78 @million drop`, `book_stack .7 count=1>40` |
 | overlay | `type "text" ["sub"] [0>N] [@word] [pos=] [key=val]` | `counter "BOOKS READ" 0>33582 @every`, `big "89,000 YEARS" "non-stop"`, `timer 0>780000000 h "READING TIME"`, `bar "EYE HEALTH" 100>15`, `chart 1,2,3,5,8 "BOOKS LEFT"`, `compare "YOU" "250 wpm" "SPEED READER" "1,000 wpm"`, `icon cross prof @fast`, `list "No phone" "No games"`, `date "DAY 1"`, `label "you" you`, `quote "..." "Author"` |
+| inset | `inset device [left/right] [place= who=name:action:expr+…] ["text"…]` devices: `phone tablet laptop tv card half`, plus `chat`, `browser` | `inset phone place=kitchen who=mom:talk:happy "Mom"` (live video call), `inset tv place=tv_studio who=host:talk "BREAKING NEWS"`, `inset half left place=kitchen who=mom:phone "MOM"` + `inset half right …` (split screen, on `@ void`), `inset chat "Friend" "them: where are you??" "me: home"`, `inset browser "how to fix wifi" error="No results"`, `inset card "FACT" "6 billion people / online"` |
 | fx | `type [target] [@word]` | `sparkles you`, `confetti @won`, `shake @boom`, `sweat you` |
 | sound | `sfx name [@word]` | `sfx cash @money`, `sfx record_scratch @but` |
 | camera | `shot [move] [on=name or a+b] [@word]` (several = keys over time) | `medium push`, `close you push`, `wide @but`, `medium on=doc` |
@@ -105,7 +108,7 @@ props on the free side, beds under lying people, a desk in front of the person s
 - **Actions (76):** idle stand talk explain point point_up present wave think scratch_head shrug cheer celebrate clap shocked surprised panic facepalm sad cry angry scared cower sick cough tired yawn stretch look search count hands_hips proud arms_crossed pray hug walk run jump dance exercise lift nod shake_head fall faint dizzy float swim sit sit_talk sit_think sit_sad sit_type type sit_read sit_phone sit_eat drive lie sleep lie_sick read phone call eat drink write hold hold_up give carry push throw shoot sneak
 - **Expressions (36):** neutral calm happy smile excited laughing proud love starry sad cry worried nervous angry furious determined shocked surprised scared terrified sleepy tired bored sleeping thinking confused suspicious smug sick pain disgusted dizzy dead relieved embarrassed crazy
 - **Outfits:** tshirt hoodie sweater jacket scrubs labcoat suit shirt dress gown pajamas uniform astronaut chef vest tank jumpsuit robe apron none · **Hats:** cap beanie hardhat chef surgical crown party tophat cowboy grad police helmet headphones glasses sunglasses bow halo wizard viking · **Hair:** long pigtails bun ponytail spiky curly afro mohawk bald · **Acc:** stethoscope tie badge nametag backpack medal scarf necklace cape
-- **Props (51):** bed hospital_bed desk table chair office_chair couch tv laptop computer book_stack bookshelf money_pile money_bag gold_bars coin box door plant lamp fridge car bike tree house rocket sign whiteboard podium trophy cake food_table iv_stand heart_monitor clock calendar globe microphone dog cat ball gift suitcase trash_can toilet battery bulb skull heart cloud crowd
+- **Props (53):** bed hospital_bed desk table chair office_chair couch bench stool tv laptop computer book_stack bookshelf money_pile money_bag gold_bars coin box door plant lamp fridge car bike tree house rocket sign whiteboard podium trophy cake food_table iv_stand heart_monitor clock calendar globe microphone dog cat ball gift suitcase trash_can toilet battery bulb skull heart cloud crowd
 - **Held (35):** book phone cup burger pizza apple pen sign briefcase money cash_fan coin pill pills syringe flashlight umbrella flower trophy gift key map barbell box bag ball microphone camera sword torch letter newspaper controller bottle knife_fork
 - **FX:** shake punch flash confetti money_rain rain snow sparkles hearts zzz sweat question exclaim idea anger puff speedlines glow
 - **Overlays:** counter big title chapter label date timer bar list compare chart icon cross_out flash_text quote · **Icons:** check cross question exclaim heart money skull warning idea zzz arrow_up arrow_down fire clock globe brain battery_low star trophy
@@ -113,6 +116,17 @@ props on the free side, beds under lying people, a desk in front of the person s
 - **Sounds:** applause bell boing cash clock crowd_cheer crowd_gasp ding door drumroll fanfare glass heartbeat impact monitor_beep phone_ring plane pop punch rain record_scratch riser scribble slide sparkle sting swish thud tick ticks traffic waves whip whoosh … Most sounds are added automatically (transitions, counters, fx, props, ambience per location).
 
 ## Directing tips
+**Scene logic (the viewer must never be confused):**
+- Everyone the sentence talks about is visible: in the shot, in an `inset`, or in a `half` split screen. "You and your
+  mom" = both on screen. Never narrate about a person who is not shown.
+- People in different places are never side by side in one room. A call, a text or a video chat = the caller in
+  their place + `inset phone place=<their place> who=<them>` (or `chat`); two places at once = two `inset half` on `@ void`.
+- Screens are content: show what's on the phone, laptop or TV with an inset (a call, a chat, a search, the news),
+  not just a person holding a device. Facts get an `inset card` or a counter, not just narration.
+- Public places (restaurant, street, park, supermarket, office, classroom, city) get `extras=4..8`.
+- Sitting needs nothing: a chair/stool/bench/office chair is added under every sitter and a desk + laptop under
+  typists. Give `seat=couch` etc. only to pick the seat.
+- Vary the frame every shot: wide → medium → close-up → insert (screen inset) → number shot.
 - Hook (first 10 s): the premise + the wildest number on screen, camera pushing in. No title card before it.
 - Show, don't decorate: the action on screen is what the sentence says (eats → `eat`, can't sleep → `lie` + `zzz`).
 - Alternate: person shot → number shot (`void` + counter/big/chart) → two-person scene → back.

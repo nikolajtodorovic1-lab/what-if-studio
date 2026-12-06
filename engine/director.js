@@ -64,6 +64,8 @@ function prepare(scene, story) {
   const sc = scene, tracks = (sc.actors || []).map(a => actorTrack(a, sc, story));
   const speakers = (sc.segments || []).filter(s => s.kind === 'dialogue');
   autoBeds(sc, tracks);
+  autoSeats(sc, tracks);
+  extrasOf(sc, story).forEach(a => { const tr = actorTrack(a, sc, story); tr.extra = true; tracks.push(tr); });
   const p = { scene: sc, story, tracks, bg: backdrop(sc, story), speakers, cam: null };
   p.cam = cameraTrack(sc, p);
   p.screenOf = key => screenOf(p, key, p._t || 0);
@@ -80,6 +82,44 @@ function autoBeds(sc, tracks) {
     if (tr.a.lieH == null) tr.a.lieH = BED_TOP[bed.type];
     if (tr.a.x == null) tr.a.x = num(bed.x, .5);
   });
+}
+// a sitting actor always sits on something: the seat near them, or a chair / bench / office chair made for them.
+// The seat sits under the thighs (legs point the way the actor faces) and is drawn behind the actor.
+const SEAT_REACH = { chair: .1, office_chair: .1, stool: .1, bench: .3, couch: .45, bed: .4, hospital_bed: .4, car: .3 };
+const OUTDOOR = new Set(['park', 'street', 'city', 'suburb', 'beach', 'forest', 'mountain', 'desert', 'farm', 'snow']);
+const DESKY = new Set(['office', 'lab', 'tv_studio', 'bank', 'courtroom']);
+function autoSeats(sc, tracks) {
+  tracks.forEach(tr => {
+    const base = tr.acts[0].do || 'idle'; if (!A.SEATED.has(base) || base === 'drive' || tr.a.y != null || tr.a.seat === false) return;
+    const x = num(tr.a.x, .5), fdir = tr.a.dir || 1, k = tr.s / (BASE_H * (1 - tr.z * .38)), off = fdir * .045 * tr.s / W;
+    let seat = sc.props.find(p => SEAT_REACH[p.type] != null && Math.abs(num(p.x, .5) - x) < SEAT_REACH[p.type] && Math.abs(num(p.z, 0) - tr.z) < .25);
+    if (seat) {
+      if (['chair', 'office_chair', 'stool'].includes(seat.type)) { tr.a.x = num(seat.x, .5) - off; if (seat.dir == null) seat.dir = fdir; }
+      if (num(seat.z, 0) <= tr.z) seat.z = tr.z + .02;
+      return;
+    }
+    const type = tr.a.seat || (OUTDOOR.has(sc.location) ? 'bench' : DESKY.has(sc.location) ? 'office_chair' : 'chair');
+    sc.props.push({ type, x: x + off, z: tr.z + .02, dir: fdir, scale: k, auto: true });
+  });
+}
+// background people ("extras=6" on the shot line): blurred, small, busy, so places feel lived in
+const EXTRA_LOOK = {
+  hospital: [['scrubs', '#2bb3a3'], ['scrubs', '#5aa9ff'], ['labcoat'], ['gown', '#a9cbe6']], office: [['suit', '#2b3040'], ['shirt', '#e9edf2'], ['sweater', '#7a8b99']],
+  lab: [['labcoat'], ['labcoat'], ['shirt']], classroom: [['hoodie', '#f08a24'], ['tshirt', '#e5577a'], ['sweater', '#5aa469']],
+};
+const PALETTE = ['#e5577a', '#f08a24', '#5aa469', '#8b5cf6', '#e9c46a', '#2a9d8f', '#c0504d', '#7a8b99', '#f4a261', '#577590'];
+function extrasOf(sc, story) {
+  const n = Math.round(num(sc.extras, 0)); if (!n) return [];
+  const R = rng(hashStr((sc.id || '') + sc.location + n)); const looks = EXTRA_LOOK[sc.location];
+  const busy = ['idle', 'talk', 'look', 'phone', 'think', 'nod', 'idle', 'talk', 'drink', 'wave'];
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const z = .45 + R() * .45, x = .06 + (i + R() * .8) / n * .88; const L = looks ? looks[Math.floor(R() * looks.length)] : [['tshirt', 'hoodie', 'sweater', 'jacket', 'dress', 'shirt'][Math.floor(R() * 6)]];
+    const a = { id: 'extra' + i, x, z, dir: R() < .5 ? -1 : 1, do: busy[Math.floor(R() * busy.length)], outfit: L[0], col: L[1] || PALETTE[Math.floor(R() * PALETTE.length)], hair: R() < .35 ? ['long', 'bun', 'ponytail', 'curly', 'spiky'][Math.floor(R() * 5)] : undefined };
+    if (R() < .3) { const to = clamp(x + (R() < .5 ? -1 : 1) * (.25 + R() * .3), .02, .98); a.do = 'idle'; a.actions = [{ at: R() * 1.5, do: 'walk', to }]; a.dir = Math.sign(to - x) || 1; }
+    out.push(a);
+  }
+  return out;
 }
 // ---------- camera ----------
 const SHOT = { wide: 1, establishing: .95, full: 1.15, medium: 1.55, medium_close: 2.0, close: 2.55, closeup: 2.55, ecu: 3.4, group: 1.2, two_shot: 1.4 };
@@ -167,10 +207,28 @@ function drawWorld(ctx, p, t) {
   applyCam(ctx, cam, 1);
   // back to front: props and actors sorted by depth (z), props first at equal depth
   const items = [];
-  (p.scene.props || []).forEach(pr => items.push({ z: num(pr.z, 0) + (pr.front ? -.5 : 0) + .001, fn: () => drawProp(ctx, p, pr, t) }));
-  p.tracks.forEach(tr => items.push({ z: tr.z, fn: () => drawActor(ctx, p, tr, t) }));
-  items.sort((a, b) => b.z - a.z).forEach(it => it.fn());
+  (p.scene.props || []).forEach(pr => items.push({ z: num(pr.z, 0) + (pr.front ? -.5 : 0) + .001, dz: num(pr.z, 0), fn: c => drawProp(c, p, pr, t) }));
+  p.tracks.forEach(tr => items.push({ z: tr.z, dz: tr.z, fn: c => drawActor(c, p, tr, t) }));
+  items.sort((a, b) => b.z - a.z);
+  // depth of field: things far back (z >= .4) and right in front of the lens (z <= -.4) are drawn soft, like a real lens
+  const dof = num(p.scene.dof, num((p.story.config || {}).dof, 5));
+  const far = dof > 0 ? items.filter(it => it.dz >= .4) : [], fg = dof > 0 ? items.filter(it => it.dz <= -.4) : [];
+  const mid = items.filter(it => !far.includes(it) && !fg.includes(it));
+  const soft = (list, px) => { if (!list.length) return; const L = layer(); L.ctx.setTransform(1, 0, 0, 1, 0, 0); L.ctx.clearRect(0, 0, W, H); applyCam(L.ctx, cam, 1); list.forEach(it => it.fn(L.ctx)); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = `blur(${px.toFixed(1)}px)`; ctx.drawImage(L.canvas, 0, 0); ctx.filter = 'none'; ctx.restore(); applyCam(ctx, cam, 1); };
+  soft(far, dof * Math.sqrt(cam.zoom));
+  mid.forEach(it => it.fn(ctx));
+  soft(fg, dof * 2.4 * Math.sqrt(cam.zoom));
   drawFX(ctx, p, t);
+}
+let LAYER = null;
+function layer() { if (!LAYER) { const c = makeCanvas(W, H); LAYER = { canvas: c, ctx: c.getContext('2d') }; } return LAYER; }
+// keep a thing drawn near a head inside the picture: world point -> screen, clamped to the frame, -> world point
+function onScreen(p, wx, wy, r) {
+  const cam = p._cam; if (!cam) return [wx, wy]; const z = cam.zoom, rr = r * z;
+  const sx = W / 2 + (wx - cam.x) * z, sy = H / 2 + (wy - cam.y) * z;
+  let nx = clamp(sx, rr + 40, W - rr - 40), ny = clamp(sy, rr + 40, H - rr - 230);
+  if (sy < rr + 40) nx = clamp(sx + (sx < W / 2 ? 1 : 1) * rr * 1.4, rr + 40, W - rr - 40);   // no room above: move beside the head
+  return [cam.x + (nx - W / 2) / z, cam.y + (ny - H / 2) / z];
 }
 // ---------- fx: particles and pops in world space (around a target actor when given) ----------
 function targetPos(p, key, t) { const tr = p.tracks.find(x => x.key === key); if (!tr) return null; const st = stateAt(tr, t, p.scene); return { x: st.x * W, y: tr.gy, s: tr.s, head: tr.gy - tr.s * .8 }; }
@@ -183,12 +241,12 @@ const FX = {
   snow: (c, f, lt) => { const R = rng(3); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 160; i++) { const x = (R() * W + Math.sin(lt + i) * 30), y = (lt * (60 + R() * 60) + R() * H) % H; circle(c, x, y, 2 + R() * 4); c.fill(); } c.restore(); },
   sparkles: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : { x: W / 2, y: 700, s: 400, head: 400 }; if (!tp) return; const R = rng(6); for (let i = 0; i < 9; i++) { const a = R() * TAU, d = tp.s * (.25 + R() * .3), k = ((lt * 1.3 + R()) % 1); const x = tp.x + Math.cos(a) * d, y = tp.head + Math.sin(a) * d * .8; const r = 18 * Math.sin(k * Math.PI); if (r > 1) { c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.fillStyle = '#fff6b0'; c.fill(); } } },
   hearts: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : null; if (!tp) return; for (let i = 0; i < 5; i++) { const k = ((lt * .7 + i / 5) % 1); c.save(); c.globalAlpha = Math.sin(k * Math.PI); c.translate(tp.x + Math.sin(i * 2 + lt) * tp.s * .2, tp.head - k * tp.s * .5); c.scale(tp.s * .05, tp.s * .05); WIS.ICON.heart(c, 0); c.restore(); } },
-  zzz: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : null; if (!tp) return; c.save(); c.translate(tp.x + tp.s * (f.dx != null ? f.dx : .15), tp.head - tp.s * .1 + (f.dy || 0) * tp.s); c.scale(tp.s / 500, tp.s / 500); WIS.ICON.zzz(c, lt); c.restore(); },
+  zzz: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : null; if (!tp) return; const q = onScreen(p, tp.x + tp.s * (f.dx != null ? f.dx : .15), tp.head - tp.s * .2 + (f.dy || 0) * tp.s, tp.s * .14); c.save(); c.translate(q[0], q[1] + tp.s * .1); c.scale(tp.s / 500, tp.s / 500); WIS.ICON.zzz(c, lt); c.restore(); },
   sweat: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : null; if (!tp) return; for (let i = 0; i < 3; i++) { const k = ((lt * 1.6 + i / 3) % 1); const side = i % 2 ? 1 : -1; const x = tp.x + side * tp.s * (.15 + k * .12), y = tp.head - tp.s * .12 + k * tp.s * .1; c.save(); c.globalAlpha = 1 - k; c.translate(x, y); c.scale(tp.s / 500, tp.s / 500); c.beginPath(); c.moveTo(0, -18); c.quadraticCurveTo(12, 0, 0, 8); c.quadraticCurveTo(-12, 0, 0, -18); c.fillStyle = '#8fd8ff'; c.fill(); c.restore(); } },
-  question: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : null; if (!tp) return; const k = EASE.back(clamp(lt / .3)); c.save(); c.translate(tp.x + tp.s * .22, tp.head - tp.s * .3 + Math.sin(lt * 3) * 6); c.scale(k * tp.s / 600, k * tp.s / 600); WIS.ICON.question(c); c.restore(); },
-  exclaim: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : null; if (!tp) return; const k = EASE.back(clamp(lt / .25)); c.save(); c.translate(tp.x + tp.s * .22, tp.head - tp.s * .3); c.scale(k * tp.s / 600, k * tp.s / 600); WIS.ICON.exclaim(c); c.restore(); },
-  idea: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : null; if (!tp) return; const k = EASE.back(clamp(lt / .3)); c.save(); c.translate(tp.x, tp.head - tp.s * .38); c.scale(k * tp.s / 700, k * tp.s / 700); WIS.ICON.idea(c); c.restore(); },
-  anger: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : null; if (!tp) return; const k = 1 + Math.sin(lt * 12) * .1; c.save(); c.translate(tp.x + tp.s * .17, tp.head - tp.s * .17); c.scale(k * tp.s / 500, k * tp.s / 500); for (let i = 0; i < 4; i++) { c.save(); c.rotate(i * Math.PI / 2); c.beginPath(); c.moveTo(6, 6); c.quadraticCurveTo(18, 6, 22, 22); c.lineWidth = 7; c.strokeStyle = '#ff3b3b'; c.lineCap = 'round'; c.stroke(); c.restore(); } c.restore(); },
+  question: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : null; if (!tp) return; const k = EASE.back(clamp(lt / .3)); c.save(); const q = onScreen(p, tp.x + tp.s * .22, tp.head - tp.s * .3, tp.s * .17); c.translate(q[0], q[1] + Math.sin(lt * 3) * 6); c.scale(k * tp.s / 600, k * tp.s / 600); WIS.ICON.question(c); c.restore(); },
+  exclaim: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : null; if (!tp) return; const k = EASE.back(clamp(lt / .25)); c.save(); const q = onScreen(p, tp.x + tp.s * .22, tp.head - tp.s * .3, tp.s * .17); c.translate(q[0], q[1]); c.scale(k * tp.s / 600, k * tp.s / 600); WIS.ICON.exclaim(c); c.restore(); },
+  idea: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : null; if (!tp) return; const k = EASE.back(clamp(lt / .3)); c.save(); const q = onScreen(p, tp.x, tp.head - tp.s * .38, tp.s * .19); c.translate(q[0], q[1]); c.scale(k * tp.s / 700, k * tp.s / 700); WIS.ICON.idea(c); c.restore(); },
+  anger: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : null; if (!tp) return; const k = 1 + Math.sin(lt * 12) * .1; c.save(); const q = onScreen(p, tp.x + tp.s * .17, tp.head - tp.s * .17, tp.s * .06); c.translate(q[0], q[1]); c.scale(k * tp.s / 500, k * tp.s / 500); for (let i = 0; i < 4; i++) { c.save(); c.rotate(i * Math.PI / 2); c.beginPath(); c.moveTo(6, 6); c.quadraticCurveTo(18, 6, 22, 22); c.lineWidth = 7; c.strokeStyle = '#ff3b3b'; c.lineCap = 'round'; c.stroke(); c.restore(); } c.restore(); },
   puff: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : { x: (f.x || .5) * W, y: GROUND, s: 400 }; if (!tp || lt > .8) return; for (let i = 0; i < 5; i++) puff(c, tp.x + (i - 2) * tp.s * .12 * (1 + lt), tp.y - tp.s * .05 - lt * 40, tp.s * .1 * (1 + lt), '#efe9df', i + 1, 1 - lt / .8); },
   speedlines: (c, f, lt) => { if (lt > num(f.dur, 1)) return; const R = rng(4); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 5; for (let i = 0; i < 40; i++) { const a = R() * TAU, r0 = 420 + R() * 200 + (lt * 900) % 200; c.beginPath(); c.moveTo(960 + Math.cos(a) * r0, 540 + Math.sin(a) * r0); c.lineTo(960 + Math.cos(a) * (r0 + 300), 540 + Math.sin(a) * (r0 + 300)); c.stroke(); } c.restore(); },
   glow: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : null; if (!tp) return; const g = c.createRadialGradient(tp.x, tp.y - tp.s * .5, tp.s * .1, tp.x, tp.y - tp.s * .5, tp.s * .9); g.addColorStop(0, rgba(f.col || '#fff6b0', .55)); g.addColorStop(1, rgba(f.col || '#fff6b0', 0)); c.fillStyle = g; c.fillRect(tp.x - tp.s, tp.y - tp.s * 1.5, tp.s * 2, tp.s * 2); },
@@ -209,7 +267,7 @@ function screenOf(p, key, t) {
   return { x: tx(wx), headTop: ty(top), head: [tx(wx), ty(head)], scale: tr.s * cam.zoom / BASE_H, feet: ty(tr.gy) };
 }
 function probe(p, t) {
-  const actors = p.tracks.map(tr => { const s = screenOf(p, tr.key, t); return { key: tr.key, head: s.head, headTop: s.headTop, scale: s.scale, onScreen: s.x > -40 && s.x < W + 40 && s.head[1] > -60 && s.head[1] < H + 60 }; });
+  const actors = p.tracks.filter(tr => !tr.extra).map(tr => { const s = screenOf(p, tr.key, t); return { key: tr.key, head: s.head, headTop: s.headTop, scale: s.scale, onScreen: s.x > -40 && s.x < W + 40 && s.head[1] > -60 && s.head[1] < H + 60 }; });
   return { actors, cam: p._cam };
 }
 WIS.Director = { prepare, drawWorld, drawFX, drawOverlays, probe, screenOf, timeOf, cameraAt, FX, SHOT, MOVE, BASE_H, GROUND };

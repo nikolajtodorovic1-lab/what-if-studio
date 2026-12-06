@@ -239,34 +239,55 @@ def tempo(src, dst, speed):
 
 
 def chatterbox_batch(items, v, clips_dir):
-    """items: [(raw_wav, text, ref)] -> raw clips. Lines the recogniser does not hear right are made again with another
-    seed (up to `retries` takes); the best take wins."""
+    """items: [(raw_wav, text, ref)] -> raw clips. A take is made again with another seed (up to `retries` takes) when
+    the recogniser does not hear it right, or when its pitch is far from that voice's usual pitch (Chatterbox now and
+    then speaks a line as a different-sounding person); the best take wins."""
+    import math
     py = common.chatterbox_python()
     worker = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chatterbox_worker.py')
-    best = {}
+    best, target = {}, {}
     pending = list(items)
-    for attempt in range(int(v.get('retries', 3))):
+    tol = float(v.get('pitch_tolerance', .16))           # |ln(f0 / usual)|: .16 = about 17 % off
+    def good(raw, sc, f0, ref):
+        t = target.get(ref)
+        return sc >= .92 and (not t or not f0 or abs(math.log(f0 / t)) <= tol)
+    def rank(raw, sc, f0, ref):
+        t = target.get(ref); off = abs(math.log(f0 / t)) if t and f0 else 0
+        return (sc >= .92) + (off <= tol) - off * .5 + sc * .3
+    for attempt in range(int(v.get('retries', 5))):
         if not pending: break
         jobs = [{'text': spoken(t)[0], 'out': raw + f'.take{attempt}.wav', 'ref': ref, 'seed': 1 + attempt * 101,
-                 'exaggeration': v.get('exaggeration', .5), 'cfg': v.get('cfg', .5)} for raw, t, ref in pending]
+                 'exaggeration': v.get('exaggeration', .5), 'cfg': v.get('cfg', .5), 'temperature': v.get('temperature', .65)} for raw, t, ref in pending]
         jf = os.path.join(clips_dir, '_jobs.json'); json.dump(jobs, open(jf, 'w', encoding='utf8'))
         print(f'  chatterbox: {len(jobs)} lines' + (f' (take {attempt + 1}, lines that came out wrong)' if attempt else ''), flush=True)
         r = subprocess.run([py, worker, jf], capture_output=True, text=True, encoding='utf8', errors='replace')
         if r.returncode != 0: raise SystemExit('Chatterbox failed:\n' + (r.stderr or r.stdout)[-1500:])
+        f0s = json.load(open(jf + '.f0.json')) if os.path.exists(jf + '.f0.json') else [0] * len(jobs)
+        if attempt == 0:   # the usual pitch of each voice: median over its first takes, or remembered from earlier runs
+            store = os.path.join(common.home(), 'voices', 'pitch.json'); os.makedirs(os.path.dirname(store), exist_ok=True)
+            known = json.load(open(store)) if os.path.exists(store) else {}
+            by = {}
+            for (raw, t, ref), f in zip(pending, f0s):
+                if f: by.setdefault(str(ref), []).append(f)
+            for ref_s, fs in by.items():
+                if len(fs) >= 8: known[ref_s] = sorted(fs)[len(fs) // 2]
+            json.dump(known, open(store, 'w'), indent=1)
+            target = {ref: known.get(str(ref)) for _, _, ref in pending}
         again = []
-        for (raw, t, ref), j in zip(pending, jobs):
+        for (raw, t, ref), j, f0 in zip(pending, jobs, f0s):
             _, how = align(j['out'], t)
             m = re.match(r'parakeet (\d+)/(\d+)', how); score = int(m.group(1)) / max(1, int(m.group(2))) if m else 0
-            if raw not in best or score > best[raw][0]:
+            if raw not in best or rank(raw, score, f0, ref) > rank(raw, best[raw][0], best[raw][2], ref):
                 if raw in best and os.path.exists(best[raw][1]): os.remove(best[raw][1])
-                best[raw] = (score, j['out'])
+                best[raw] = (score, j['out'], f0)
             else: os.remove(j['out'])
-            if best[raw][0] < .92: again.append((raw, t, ref))
+            if not good(raw, best[raw][0], best[raw][2], ref): again.append((raw, t, ref))
         pending = again
-    for raw, (score, take) in best.items():
+    for raw, (score, take, f0) in best.items():
         if os.path.exists(raw): os.remove(raw)
         os.replace(take, raw)
         if score < .92: print(f'  !! still not clear after all takes ({score:.0%} heard): {os.path.basename(raw)}')
+    if pending: print(f'  !! {len(pending)} line(s) kept the closest take; pitch still off')
 
 
 def run(story_dir, engine=None, force=False, do_align=True):
@@ -302,9 +323,10 @@ def run(story_dir, engine=None, force=False, do_align=True):
     if engine == 'chatterbox':
         # raw takes are cached by text + voice only, so `wis fit` changing the speed just re-times them (fast)
         raws, need = {}, []
+        narr = timeline.voice_for({'kind': 'narration'}, story, chars)
         for key, text, voice, wav, kind in todo:
-            ref = chatterbox_ref(voice, kind, story_dir)
-            raw = os.path.join(clips_dir, 'cb_' + timeline.clip_key(text, f'{voice}|{v.get("exaggeration", .5)}|{v.get("cfg", .5)}', 1.0, 'chatterbox-raw') + '.wav')
+            ref = chatterbox_ref(voice, 'narration' if voice == narr else kind, story_dir)
+            raw = os.path.join(clips_dir, 'cb_' + timeline.clip_key(text, f'{voice}|{v.get("exaggeration", .5)}|{v.get("cfg", .5)}|{v.get("temperature", .65)}|v2', 1.0, 'chatterbox-raw') + '.wav')
             raws[key] = raw
             if force or not os.path.exists(raw): need.append((raw, text, ref))
         need = list({r[0]: r for r in need}.values())

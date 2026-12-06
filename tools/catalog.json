@@ -227,6 +227,8 @@
   "table",
   "chair",
   "office_chair",
+  "bench",
+  "stool",
   "couch",
   "tv",
   "laptop",
@@ -345,7 +347,8 @@
   "icon",
   "cross_out",
   "flash_text",
-  "quote"
+  "quote",
+  "inset"
  ],
  "icons": [
   "check",

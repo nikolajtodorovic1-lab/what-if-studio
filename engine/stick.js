@@ -3,7 +3,7 @@
 // drawStick(ctx, o): o = { x, y, s (height px), dir (-1 left, 0 front, 1 right), pose, face, look, look:[x,y], outfit, hair, hat, acc, hold, t }
 'use strict';
 (function () {
-const HEADC = '#151517', SKIN = '#151517', LIMB = .052, OL = .0065;
+const HEADC = '#151517', SKIN = '#151517', LIMB = .044, OL = .0065;
 const HR = .158, HY = -.80;                 // head radius + centre
 const SH = [.088, -.615], HIP = [.052, -.37];
 const UA = .16, FA = .15, TH = .19, SN = .18;
@@ -38,13 +38,18 @@ function limb(ox, oy, side, a1, a2, l1, l2) {
   const b = a1 + a2, hx = ex + side * Math.sin(b) * l2, hy = ey + Math.cos(b) * l2;
   return [[ox, oy], [ex, ey], [hx, hy], b];
 }
-function ik(side, sx, sy, tx, ty, l1, l2, bend = 1) {
+// two-bone IK. bend 0 (default) = the natural elbow: of the two solutions, the one whose elbow hangs lower and
+// further out from the body (a real elbow never points up across the face or into the chest)
+function ik(side, sx, sy, tx, ty, l1, l2, bend = 0) {
   const vx = tx - sx, vy = ty - sy; let d = Math.hypot(vx, vy);
   d = clamp(d, Math.abs(l1 - l2) + 1e-4, (l1 + l2) * .999);
   const at = Math.atan2(side * vx, vy);
   const al = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
   const be = Math.acos(clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
-  return [at + bend * al, -bend * (Math.PI - be)];
+  const sol = b => [at + b * al, -b * (Math.PI - be)];
+  if (bend) return sol(bend);
+  const score = b => { const a1 = at + b * al; return Math.cos(a1) + .45 * Math.sin(a1); };   // lower + outward
+  return sol(score(1) >= score(-1) ? 1 : -1);
 }
 function seg(ctx, pts, w, col) {
   ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
@@ -94,7 +99,7 @@ function drawStick(ctx, o) {
     ctx.save(); ctx.translate(fx, fy); ellipse(ctx, toe * .022, .004, .048, .026); ctx.fillStyle = o.shoes || '#0c0c0e'; ctx.fill(); ctx.restore();
   }
   // skirt / coat tails (over the legs)
-  const torso = () => { ctx.beginPath(); ctx.roundRect(-.112, -.665, .224, .33, [.075, .075, .05, .05]); };
+  const torso = () => { ctx.beginPath(); ctx.roundRect(-.108, -.668, .216, .352, [.095, .095, .065, .065]); };   // long capsule hoodie body
   if (ofit.coat) { pathPts(ctx, [[-.11, -.42], [.11, -.42], [.125, -.2], [-.125, -.2]]); fillStroke(ctx, ofit.coat, OL * 1.6, '#0c0c0e'); seg(ctx, [[0, -.42], [0, -.2]], .006, '#c9ced6'); }
   // arms: compute first, draw the back one before the torso when the figure is in profile
   const arms = {};
@@ -104,7 +109,7 @@ function drawStick(ctx, o) {
     const spec = P[k === 'L' ? 'aL' : 'aR'] || [.15, -.1];
     const sd = armMode === 'dir' ? fdir : side;
     let a1, a2;
-    if (spec.ik) [a1, a2] = ik(sd, side * SH[0], SH[1], spec.ik[0] * (spec.abs ? 1 : 1), spec.ik[1], UA, FA, spec.bend || 1);
+    if (spec.ik) [a1, a2] = ik(sd, side * SH[0], SH[1], spec.ik[0] * (spec.abs ? 1 : 1), spec.ik[1], UA, FA, spec.bend || 0);
     else [a1, a2] = spec;
     arms[k] = limb(side * SH[0], SH[1], sd, a1, a2, UA, FA);
   }
@@ -113,7 +118,7 @@ function drawStick(ctx, o) {
     const p = arms[k];
     if (o.hold && o.holdBehind && k === (o.holdHand || 'R')) drawHeld(ctx, o, p, k);
     limbTube(ctx, p, armCols, LIMB * (ofit.bulky ? 1.25 : 1));
-    circle(ctx, p[2][0], p[2][1], ofit.bulky ? .036 : .03); ctx.fillStyle = ofit.bulky ? '#e3e6ea' : '#0c0c0e'; ctx.fill();
+    circle(ctx, p[2][0], p[2][1], ofit.bulky ? .036 : .029); ctx.fillStyle = ofit.bulky ? '#e3e6ea' : '#0c0c0e'; ctx.fill();
     if (ofit.bulky) { ctx.lineWidth = OL; ctx.strokeStyle = '#0c0c0e'; ctx.stroke(); }
     if (o.hold && !o.holdBehind && (k === (o.holdHand || 'R') || o.holdHand === 'both' && k === 'R')) drawHeld(ctx, o, p, k);
   };
@@ -121,6 +126,10 @@ function drawStick(ctx, o) {
   // torso
   torso(); fillStroke(ctx, ofit.coat || col, OL * 1.6, '#0c0c0e');
   ctx.save(); torso(); ctx.clip(); torsoDetail(ctx, ofit, col, o); ctx.restore();
+  ctx.save(); torso(); ctx.clip();
+  { const g = ctx.createLinearGradient(-.11, 0, .11, 0); g.addColorStop(0, 'rgba(0,0,0,.16)'); g.addColorStop(.55, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(255,220,170,.16)'); ctx.fillStyle = g; ctx.fillRect(-.12, -.7, .24, .42); }
+  if (ofit.hood) { ctx.fillStyle = shade(col, -.16); ctx.fillRect(-.12, -.345, .24, .04); }
+  ctx.restore();
   torso(); ctx.lineWidth = OL * 1.6; ctx.strokeStyle = '#0c0c0e'; ctx.stroke();
   if (ofit.skirt) {
     const L = ofit.skirt === 'long' ? .3 : .17, fl = .05 + (P.walk ? .01 : 0);
@@ -135,11 +144,13 @@ function drawStick(ctx, o) {
   ctx.save(); ctx.translate(0, HY + HR * .7); ctx.rotate(P.head || 0); ctx.translate(0, -(HY + HR * .7));
   if (o.hair && o.hair !== 'long' && o.hair !== 'pigtails') drawHairTop(ctx, o.hair, dir);
   if (o.hat === 'helmet') { circle(ctx, 0, HY, HR * 1.42); ctx.fillStyle = 'rgba(200,225,255,.35)'; ctx.fill(); }
-  circle(ctx, 0, HY, HR); ctx.fillStyle = HEADC; ctx.fill();
+  circle(ctx, 0, HY, HR); if (o.rim === false) ctx.fillStyle = HEADC; else { const rg = ctx.createLinearGradient(HR * .7, HY - HR * .7, -HR * .2, HY + HR * .3); rg.addColorStop(0, 'rgba(255,205,150,.95)'); rg.addColorStop(1, HEADC); ctx.fillStyle = rg; } ctx.fill();
+  if (o.rim !== false) { ctx.save(); circle(ctx, 0, HY, HR); ctx.clip(); circle(ctx, -HR * .042, HY + HR * .036, HR * .99); ctx.fillStyle = HEADC; ctx.fill();
+    const hg = ctx.createRadialGradient(HR * .35, HY - HR * .45, 0, HR * .35, HY - HR * .45, HR * .9); hg.addColorStop(0, 'rgba(255,255,255,.07)'); hg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = hg; ctx.fillRect(-HR, HY - HR, HR * 2, HR * 2); ctx.restore(); }
   drawFace(ctx, F, o, dir);
   if (o.hat) drawHat(ctx, o.hat, o.hatCol, dir);
-  for (const k of ['L', 'R']) if (k !== back) drawArm(k);
   ctx.restore();
+  for (const k of ['L', 'R']) if (k !== back) drawArm(k);
   ctx.restore();
   return { hands: { L: arms.L[2], R: arms.R[2] } };
 }
@@ -232,6 +243,7 @@ const EXPR = {
   sick: { lid: 'half', mouth: 'wavy', sweat: true }, pain: { eyes: 'tight', mouth: 'teeth' }, disgusted: { lid: 'angry_s', mouth: 'wavy' }, dizzy: { eyes: 'spiral', mouth: 'wavy' },
   dead: { eyes: 'x', mouth: 'flat' }, relieved: { eyes: 'closed', mouth: 'smile' }, embarrassed: { lid: 'sad', mouth: 'smile_s', blush: true }, crazy: { eyes: 'wide', pupil: .3, mouth: 'grin' },
 };
+const BROW = { worried: .5, scared: .55, terrified: .6, nervous: .45, sad: .5, cry: .5, sick: .4, embarrassed: .35, confused: .3, pain: 0, surprised: null, shocked: null, excited: null, wide: null, determined: -.35, suspicious: -.2, disgusted: -.3, smug: -.1, thinking: .2 };
 function drawFace(ctx, F, o, dir) {
   const E = Object.assign({}, EXPR[F.expr] || {}, F);
   const shift = dir * .045, ex = .062, ey = HY - .005;
@@ -258,6 +270,8 @@ function drawFace(ctx, F, o, dir) {
     circle(ctx, px - pr * .35, py - pr * .4, pr * .3); ctx.fillStyle = '#fff'; ctx.fill();
     // lids (head colour) for expressions
     const lid = E.lid; ctx.fillStyle = HEADC;
+    if (!lid && !blink) { const br = E.brow != null ? E.brow : BROW[F.expr];   // + = inner end up (worried), - = inner end down (angry)
+      if (br != null) { const yi = y - ry * (.78 + br * .5), yo = y - ry * (.78 - br * .2); pathPts(ctx, [[x - side * (rx + .02), yi - .03], [x + side * (rx + .02), yo - .03], [x + side * (rx + .02), yo], [x - side * (rx + .02), yi]]); ctx.fill(); } }
     if (lid === 'half') ctx.fillRect(x - rx - .01, y - ry - .01, rx * 2 + .02, ry * 1.05);
     if (lid === 'sad') { pathPts(ctx, [[x - side * (rx + .01), y - ry - .02], [x + side * (rx + .01), y - ry - .02], [x + side * (rx + .01), y - ry * .1]]); ctx.fill(); }
     if (lid === 'angry' || lid === 'angry_s') { const k = lid === 'angry' ? .1 : .5; pathPts(ctx, [[x - side * (rx + .01), y - ry - .02], [x + side * (rx + .01), y - ry - .02], [x - side * (rx + .01), y - ry * k]]); ctx.fill(); }
