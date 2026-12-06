@@ -7,7 +7,7 @@ DEFAULTS = {
     'video': {'width': 1920, 'height': 1080, 'fps': 30},
     'render': {'encoder': 'auto', 'workers': 0},
     'style': {},
-    'voice': {'engine': 'chatterbox', 'exaggeration': .5, 'cfg': .5, 'retries': 3, 'narrator': 'am_michael', 'dialogue_default': 'am_adam', 'speed': 1.0, 'lang': 'en-us', 'align': 'parakeet'},
+    'voice': {'engine': 'chatterbox', 'exaggeration': .5, 'cfg': .5, 'retries': 6, 'narrator': 'am_michael', 'dialogue_default': 'am_adam', 'speed': 1.0, 'lang': 'en-us', 'align': 'parakeet'},
     'timing': {'first_pad_in': .1, 'pad_in': .08, 'gap_same_speaker': .2, 'gap_speaker_change': .35, 'hold': .3, 'min_scene': 1.6},
     'audio': {'sample_rate': 48000, 'voice_gain_db': 0, 'sfx_gain_db': -9, 'music_gain_db': -19, 'duck_db': -8, 'lufs': -14, 'true_peak': -1.5, 'music_fade': 2.5},
     'qc': {'min_motion': .4, 'min_luma_std': 6, 'contact_cols': 8},

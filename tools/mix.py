@@ -119,6 +119,10 @@ def run(story_dir):
     vo = np.zeros(n, np.float32)
     for v in tl['audio']['voice']:
         a = load_audio(os.path.join(story_dir, v['file'])).mean(1)
+        # level every take to the same speech loudness (RMS of the voiced part), so lines never jump louder/quieter
+        act = np.abs(a) > .02
+        if act.sum() > SR * .2:
+            r = float(np.sqrt(np.mean(a[act] ** 2))); a = a * min(4.0, max(.25, .12 / max(r, 1e-6)))
         i = int(round(v['start'] * SR)); j = min(n, i + len(a)); vo[i:j] += a[:j - i]
     fx = np.zeros((n, 2), np.float32)
     fxc = np.zeros((n, 2), np.float32)      # crowd bus: long broadband noise masks the voice, so it gets its own level and deeper ducking

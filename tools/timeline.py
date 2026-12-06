@@ -65,6 +65,8 @@ def voice_for(seg, story, chars):
     if seg['kind'] == 'narration':
         return (story.get('voice') or {}).get('narrator') or cfg['voice']['narrator']
     c = (story.get('cast') or {}).get(seg['speaker']) or {}
+    if seg.get('speaker') == 'you' and not c.get('voice'):   # the viewer is 'you': same voice as the narrator
+        return (story.get('voice') or {}).get('narrator') or cfg['voice']['narrator']
     return c.get('voice') or (story.get('voice') or {}).get('dialogue') or cfg['voice']['dialogue_default']
 
 
