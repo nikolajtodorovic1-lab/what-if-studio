@@ -36,7 +36,56 @@ function bookcase(c, x, y, w, h, R, rows = 5) { rect(c, x, y, w, h, '#7a4b2c', 4
 function hills(c, y, col, amp = 60, seed = 1) { const R = rng(seed); c.beginPath(); c.moveTo(X0, Y1); c.lineTo(X0, y); for (let x = X0; x <= X1; x += 80) c.lineTo(x, y - amp * (.5 + .5 * S(x * .004 + seed) * S(x * .0017 + R()))); c.lineTo(X1, Y1); c.closePath(); c.fillStyle = col; c.fill(); }
 function treeBlob(c, x, y, s, col = '#4f9d4a', trunk = '#7a4f2e') { rect(c, x - s * .08, y - s * .6, s * .16, s * .6, trunk, 4, 2); for (const [dx, dy, r] of [[0, -.95, .38], [-.28, -.75, .28], [.28, -.75, .28], [0, -.68, .3]]) { circle(c, x + dx * s, y + dy * s, r * s); fs(c, col, 2); } }
 function buildings(c, o, y, R, far = false) { for (let x = X0; x < X1;) { const w = 140 + R() * 160, h = (far ? 260 : 380) + R() * (far ? 260 : 380); const col = o.time === 'night' ? (far ? '#20284a' : '#2a335a') : (far ? '#b7c8dc' : ['#d98c6a', '#e8c7a0', '#9fb6cc', '#c9a7d8', '#e3d4b6', '#8fb6a8'][Math.floor(R() * 6)]); rect(c, x, y - h, w, h, col, 4, far ? 0 : 3); if (!far) { const lit = o.time === 'night'; for (let wy = y - h + 30; wy < y - 60; wy += 64) for (let wx = x + 20; wx < x + w - 40; wx += 52) { c.fillStyle = lit ? (R() > .4 ? '#ffd86a' : '#3a456e') : 'rgba(220,240,255,.85)'; c.fillRect(wx, wy, 28, 38); } } x += w + 8; } }
+// ---------- rainforest pieces (jungle, river, crash_site, hut) ----------
+function leaf(c, x, y, s, a, col) { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(s * .5, -s * .3, s, 0); c.quadraticCurveTo(s * .5, s * .3, 0, 0); fs(c, col, 2); c.beginPath(); c.moveTo(s * .05, 0); c.lineTo(s * .92, 0); c.lineWidth = 2; c.strokeStyle = 'rgba(0,0,0,.22)'; c.stroke(); c.restore(); }
+function fern(c, x, y, s, col) { for (let i = 0; i < 7; i++) leaf(c, x, y, s * (.75 + (i % 3) * .12), -Math.PI / 2 + (i - 3) * .36, col); }
+function jungleBack(c, o, R, floor = 800) {
+  const n = o.time === 'night', ev = o.time === 'evening';
+  grad(c, Y0, floor, n ? '#06121a' : ev ? '#c07a3e' : '#6fae6e', n ? '#0e2419' : ev ? '#5a6a30' : '#bfe0a0');
+  for (let i = 0; i < 24; i++) { const x = X0 + i * 112 + R() * 80; c.fillStyle = n ? 'rgba(18,48,36,.6)' : 'rgba(60,110,70,.45)'; c.fillRect(x, Y0, 16 + R() * 26, floor - Y0); }
+  for (let i = 0; i < 34; i++) { circle(c, X0 + R() * (X1 - X0), Y0 + R() * 300, 90 + R() * 130); c.fillStyle = n ? 'rgba(12,38,28,.85)' : ['rgba(66,128,76,.75)', 'rgba(86,150,84,.7)'][i % 2]; c.fill(); }
+  if (!n) { c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const x = 180 + i * 360 + R() * 120, g = c.createLinearGradient(x, Y0, x - 320, floor); g.addColorStop(0, ev ? 'rgba(255,190,120,.26)' : 'rgba(255,246,196,.24)'); g.addColorStop(1, 'rgba(255,246,196,0)'); c.fillStyle = g; pathPts(c, [[x, Y0], [x + 80 + R() * 70, Y0], [x - 170, floor], [x - 340, floor]]); c.fill(); } c.restore(); }
+  const trunk = n ? '#24261e' : '#7a5a3e';
+  for (let i = 0; i < 7; i++) { const x = X0 + 160 + i * 380 + R() * 140, w = 48 + R() * 52, col = shade(trunk, (R() - .5) * .25); rect(c, x - w / 2, Y0, w, floor - Y0 + 10, col, 0, 3); pathPts(c, [[x - w / 2 + 2, floor - 130], [x - w * 1.7, floor + 12], [x - w / 2 + 2, floor + 12]]); fs(c, col); pathPts(c, [[x + w / 2 - 2, floor - 130], [x + w * 1.7, floor + 12], [x + w / 2 - 2, floor + 12]]); fs(c, col); c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x + w * .15, Y0, w * .3, floor - Y0); }
+  c.lineCap = 'round';
+  for (let i = 0; i < 16; i++) { const x = X0 + R() * (X1 - X0), len = 260 + R() * 460, bx = x + (R() - .5) * 60; c.beginPath(); c.moveTo(x, Y0); c.quadraticCurveTo(x + (R() - .5) * 180, Y0 + len * .6, bx, Y0 + len); c.lineWidth = 6 + R() * 6; c.strokeStyle = n ? '#1b3624' : '#3f7a3a'; c.stroke(); for (let k = 0; k < 4; k++) { ellipse(c, bx + (R() - .5) * 50, Y0 + len * (.3 + k * .18), 20, 9, R() * 3); c.fillStyle = n ? '#21442d' : '#5fae58'; c.fill(); } }
+  for (let i = 0; i < 10; i++) fern(c, X0 + 60 + i * 270 + R() * 80, floor + 8, 150 + R() * 90, n ? '#183a24' : ['#2f7a3c', '#3f8a44', '#4f9d4a'][i % 3]);
+  for (let i = 0; i < 28; i++) leaf(c, X0 + i * 96 + R() * 60, Y0 + 30 + R() * 140, 120 + R() * 100, R() * TAU, n ? '#1a3826' : ['#3f8a44', '#4f9d4a', '#2f7a3c'][i % 3]);
+}
+function jungleFloor(c, o, R, y = 790) {
+  const n = o.time === 'night'; grad(c, y, Y1, n ? '#18281a' : '#5f7d36', n ? '#0d170f' : '#3a5424');
+  for (let i = 0; i < 70; i++) { ellipse(c, X0 + R() * (X1 - X0), y + 20 + R() * (Y1 - y - 20), 14 + R() * 22, 6 + R() * 6, R() * 3); c.fillStyle = n ? 'rgba(60,50,30,.5)' : ['#8a6a2e', '#a07a34', '#6a8a34', '#b0843a'][i % 4]; c.fill(); }
+  for (const x of [X0 + 110, 60, 1860, X1 - 120]) fern(c, x, y + 50 + R() * 40, 230, n ? '#1d4429' : '#3f8a44');
+}
+function riverWater(c, o, R, y0, y1) {
+  const n = o.time === 'night'; grad(c, y0, y1, n ? '#22302c' : '#4f8f8a', n ? '#141c1a' : '#2c5a58');
+  c.strokeStyle = n ? 'rgba(180,200,220,.18)' : 'rgba(255,255,240,.35)'; c.lineWidth = 4; for (let i = 0; i < 9; i++) { const yy = y0 + 14 + i * (y1 - y0) / 9; c.beginPath(); for (let x = X0; x < X1; x += 24) { const v = yy + S(x * .015 + i * 2) * 3; x === X0 ? c.moveTo(x, v) : c.lineTo(x, v); } c.setLineDash([60 + i * 10, 90]); c.stroke(); } c.setLineDash([]);
+  c.beginPath(); c.moveTo(X0, y0 + 16); for (let x = X0; x <= X1; x += 40) c.lineTo(x, y0 - 40 - Math.abs(S(x * .013)) * 50 - R() * 18); c.lineTo(X1, y0 + 16); c.closePath(); c.fillStyle = n ? '#0f2418' : '#2a5e32'; c.fill();
+  c.fillStyle = n ? 'rgba(15,36,24,.5)' : 'rgba(42,94,50,.35)'; c.fillRect(X0, y0 + 14, X1 - X0, 40);
+  for (let i = 0; i < 40; i++) { const x = X0 + R() * (X1 - X0), yy = y0 + 60 + R() * (y1 - y0 - 70); c.fillStyle = n ? 'rgba(200,220,255,.25)' : 'rgba(255,255,230,.55)'; c.fillRect(x, yy, 30 + R() * 70, 4); }
+}
+function wreck(c, o, x, y, s = 1) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  rect(c, -40, -250, 600, 230, '#eef1f4', 110, 4); c.fillStyle = '#2f5ea8'; c.fillRect(-30, -150, 580, 26); for (let i = 0; i < 7; i++) { rect(c, 40 + i * 70, -210, 34, 44, '#3a4a63', 16, 3); }
+  pathPts(c, [[-40, -250], [10, -210], [-20, -170], [20, -120], [-10, -70], [30, -40], [-40, -20]]); fs(c, '#262a30');
+  rect(c, 560, -330, 120, 150, '#eef1f4', 10, 4); c.fillStyle = '#2f5ea8'; c.fillRect(580, -310, 80, 40);
+  pathPts(c, [[150, -40], [520, -10], [560, 20], [140, 10]]); fs(c, '#b9c1ca');
+  for (let i = 0; i < 4; i++) { circle(c, 30 + i * 46, -290 - i * 60, 40 + i * 18); c.fillStyle = `rgba(90,90,90,${.35 - i * .07})`; c.fill(); }
+  c.restore();
+}
+function hutShape(c, o, x, y) {
+  for (const dx of [-170, -60, 60, 170]) rect(c, x + dx - 9, y - 130, 18, 140, '#6b4a2e', 2, 2);
+  rect(c, x - 200, y - 150, 400, 26, '#8a6a42', 4, 3); for (let i = 0; i < 9; i++) rect(c, x - 180 + i * 41, y - 360, 38, 212, i % 2 ? '#9a7448' : '#8a6a42', 2, 2);
+  rect(c, x - 60, y - 320, 90, 150, '#2a1f16', 4, 3);
+  pathPts(c, [[x - 260, y - 340], [x, y - 520], [x + 260, y - 340]]); fs(c, '#c9a35a', 4); c.strokeStyle = 'rgba(90,60,20,.35)'; c.lineWidth = 3; for (let i = 0; i < 12; i++) { c.beginPath(); c.moveTo(x - 240 + i * 40, y - 345); c.lineTo(x - 120 + i * 20, y - 470); c.stroke(); }
+}
 
+function canopyView(c, o, R, floor) {
+  const n = o.time === 'night', ev = o.time === 'evening'; sky(c, o, 640); clouds(c, o, 40, 5, 4);
+  const cols = n ? ['#1a3a2a', '#14301f', '#0f2618', '#0b1d13'] : ev ? ['#8a9a6a', '#5e7e48', '#41683a', '#2e532c'] : ['#8cc59a', '#62a86c', '#45904c', '#2f7638'];
+  for (let L = 0; L < 4; L++) { const y = 470 + L * 150; c.fillStyle = cols[L]; for (let i = 0; i < 40; i++) { const x = X0 + i * 66 + R() * 40, r = 50 + R() * 40 + L * 22; circle(c, x, y + R() * 50, r); c.fill(); } c.fillRect(X0, y + 40, X1 - X0, Y1 - y); c.fillStyle = n ? 'rgba(10,20,30,.18)' : 'rgba(255,255,255,.14)'; c.fillRect(X0, y - 20, X1 - X0, 30);
+    for (let i = 0; i < 14 + L * 4; i++) { const x = X0 + R() * (X1 - X0), yy = y + 30 + R() * 120; circle(c, x, yy, 22 + L * 8 + R() * 18); c.fillStyle = shade(cols[L], .12); c.fill(); } }
+}
 const ENV = {
   void: { floor: 1080, draw(c, o) { const col = o.col || '#2b2f45'; const g = c.createRadialGradient(960, 480, 100, 960, 540, 1500); g.addColorStop(0, shade(col, .25)); g.addColorStop(1, shade(col, -.35)); c.fillStyle = g; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0); } },
   studio: { floor: 860, draw(c, o) { const col = o.col || '#e9e3d6'; const g = c.createRadialGradient(960, 520, 100, 960, 540, 1400); g.addColorStop(0, shade(col, .2)); g.addColorStop(1, shade(col, -.25)); c.fillStyle = g; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0); } },
@@ -254,6 +303,25 @@ const ENV = {
     grad(c, 800, Y1, '#3d2a26', '#2a1c1a');
   } },
   cave: { floor: 820, draw(c, o, R) { grad(c, Y0, Y1, '#3a3330', '#1d1a18'); for (let i = 0; i < 14; i++) { const x = X0 + i * 190 + R() * 60; pathPts(c, [[x - 70, Y0], [x, Y0 + 180 + R() * 200], [x + 70, Y0]]); c.fillStyle = '#2a2523'; c.fill(); } const g = c.createRadialGradient(960, 600, 50, 960, 600, 900); g.addColorStop(0, 'rgba(255,190,110,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0); grad(c, 800, Y1, '#4a403a', '#2a2420'); } },
+  canopy: { floor: 1300, draw(c, o, R) { canopyView(c, o, R, 1300); } },
+  hilltop: { floor: 900, draw(c, o, R) { canopyView(c, o, R, 900); const n = o.time === 'night'; c.beginPath(); c.moveTo(X0, Y1); c.lineTo(X0, 960); c.quadraticCurveTo(960, 840, X1, 960); c.lineTo(X1, Y1); c.closePath(); c.fillStyle = n ? '#2a2a1e' : '#6e6a3a'; c.fill(); for (let i = 0; i < 26; i++) { const x = X0 + R() * (X1 - X0); fern(c, x, 900 + Math.abs(x - 960) * .07 + 40 + R() * 60, 80 + R() * 60, n ? '#1d4429' : '#4f8a3a'); } } },
+  jungle: { floor: 800, draw(c, o, R) { jungleBack(c, o, R, 800); jungleFloor(c, o, R, 790); } },
+  river: { floor: 830, draw(c, o, R) {
+    jungleBack(c, o, R, 600); riverWater(c, o, R, 580, 810);
+    const n = o.time === 'night'; grad(c, 800, Y1, n ? '#2a2418' : '#8a6a3e', n ? '#16120c' : '#5e4626'); c.beginPath(); for (let x = X0; x <= X1; x += 40) c.lineTo(x, 800 + S(x * .01) * 8); c.lineTo(X1, 830); c.lineTo(X0, 830); c.fillStyle = n ? 'rgba(60,70,60,.5)' : 'rgba(200,180,130,.5)'; c.fill();
+    for (const x of [X0 + 140, 1900]) for (let k = 0; k < 9; k++) { c.beginPath(); c.moveTo(x + k * 14, 860); c.quadraticCurveTo(x + k * 14 + 20, 700, x + k * 22 - 30, 640 + R() * 40); c.lineWidth = 7; c.strokeStyle = n ? '#1d3a26' : '#5f8a3a'; c.stroke(); }
+  } },
+  crash_site: { floor: 800, draw(c, o, R) {
+    jungleBack(c, o, R, 800); jungleFloor(c, o, R, 790);
+    for (let i = 0; i < 5; i++) { c.save(); c.translate(200 + i * 340 + R() * 80, 780); c.rotate((R() - .5) * 1.2); rect(c, -90, -10, 180, 20, '#6b4a2e', 8, 2); c.restore(); }
+    wreck(c, o, 1300, 790, 1.05); rect(c, 140, 700, 380, 30, '#b9c1ca', 6, 3); pathPts(c, [[140, 700], [60, 640], [520, 700]]); fs(c, '#9aa3ad');
+  } },
+  hut: { floor: 830, draw(c, o, R) {
+    jungleBack(c, o, R, 600); riverWater(c, o, R, 580, 810);
+    const n = o.time === 'night'; grad(c, 800, Y1, n ? '#2a2418' : '#8a6a3e', n ? '#16120c' : '#5e4626');
+    hutShape(c, o, 380, 800); c.save(); c.translate(1500, 760); c.scale(260, 260); WIS.Props.P.canoe(c, {}); c.restore();
+    if (n) { const g = c.createRadialGradient(345, 560, 10, 345, 560, 220); g.addColorStop(0, 'rgba(255,200,110,.5)'); g.addColorStop(1, 'rgba(255,200,110,0)'); c.fillStyle = g; c.fillRect(125, 340, 440, 440); }
+  } },
   map: { floor: 1080, draw(c, o, R) {
     grad(c, Y0, Y1, '#6fb7e0', '#4f9bc9'); c.fillStyle = 'rgba(255,255,255,.15)'; for (let x = X0; x < X1; x += 120) c.fillRect(x, Y0, 2, Y1 - Y0); for (let y = Y0; y < Y1; y += 120) c.fillRect(X0, y, X1 - X0, 2);
     const land = '#9fd38a'; const blob = (pts) => { smoothPath(c, pts); c.fillStyle = land; c.fill(); c.lineWidth = 4; c.strokeStyle = '#5f9a50'; c.stroke(); };

@@ -68,6 +68,7 @@ music: curious             # curious | playful | wonder | dark | off | path/to/f
 cast: you = hoodie #3b82f6 | mom = dress #e5577a hair=long | doc = scrubs hat=surgical acc=stethoscope af_sarah
 
 ## The Plan                                  <- chapter: title card on the next shot + a fade
+                                             (`## Stay put | PATH A` replaces the "Chapter N" tag)
 @ library | you read happy | book_stack .74 n=6 @every | counter "BOOKS READ" 0>33582 @every | medium push
 What if you decided to read *every* book ever written?
 Every novel, every textbook, every cookbook.
@@ -91,7 +92,7 @@ Lines under an `@` line are narration; `name: "text"` is dialogue in that charac
 | location (first) | `place [day/night/evening] [lighting] [key=val] ["board text"]` | `@ classroom text="1,000 WORDS / MIN"`, `@ void col=#2b2f45`, `@ restaurant extras=6` (background people), `@ park dof=8` |
 | actor | `name action [expression] [x 0-1] [left/right] [outfit] [hat] [held prop] [#col] [y=] [scale=] [hold=]` + timed `action@word`, `expr@word`, `walk>.8@word` | `you shocked@million`, `doc explain worried 0.7`, `you float 0.35 y=0.72 outfit=astronaut hat=helmet` |
 | prop | `type [x] [z=] [y=] [scale=] [@word] [pop/drop/grow/float/spin] [count=1>200] [n=]` | `couch .45`, `money_pile .78 @million drop`, `book_stack .7 count=1>40` |
-| overlay | `type "text" ["sub"] [0>N] [@word] [pos=] [key=val]` | `counter "BOOKS READ" 0>33582 @every`, `big "89,000 YEARS" "non-stop"`, `timer 0>780000000 h "READING TIME"`, `bar "EYE HEALTH" 100>15`, `chart 1,2,3,5,8 "BOOKS LEFT"`, `compare "YOU" "250 wpm" "SPEED READER" "1,000 wpm"`, `icon cross prof @fast`, `list "No phone" "No games"`, `date "DAY 1"`, `label "you" you`, `quote "..." "Author"` |
+| overlay | `type "text" ["sub"] [0>N] [@word] [pos=] [key=val]` | `counter "BOOKS READ" 0>33582 @every`, `big "89,000 YEARS" "non-stop"`, `timer 0>780000000 h "READING TIME"`, `bar "EYE HEALTH" 100>15`, `chart 1,2,3,5,8 "BOOKS LEFT"`, `compare "YOU" "250 wpm" "SPEED READER" "1,000 wpm"`, `icon cross prof @fast`, `list "No phone" "No games"`, `date "DAY 1"`, `label "you" you`, `quote "..." "Author"`, `choice "Stay" "1:02" "Walk" "5:40" n=1`, `ending "Rescued on day 4" kind=good n=3 of=7 back=2:14` |
 | inset | `inset device [left/right] [place= who=name:action:expr+…] ["text"…]` devices: `phone tablet laptop tv card half`, plus `chat`, `browser` | `inset phone place=kitchen who=mom:talk:happy "Mom"` (live video call), `inset tv place=tv_studio who=host:talk "BREAKING NEWS"`, `inset half left place=kitchen who=mom:phone "MOM"` + `inset half right …` (split screen, on `@ void`), `inset chat "Friend" "them: where are you??" "me: home"`, `inset browser "how to fix wifi" error="No results"`, `inset card "FACT" "6 billion people / online"` |
 | fx | `type [target] [@word]` | `sparkles you`, `confetti @won`, `shake @boom`, `sweat you` |
 | sound | `sfx name [@word]` | `sfx cash @money`, `sfx record_scratch @but` |
@@ -99,19 +100,23 @@ Lines under an `@` line are narration; `name: "text"` is dialogue in that charac
 | transition | one word | `whip`, `fade`, `dissolve`, `zoom`, `flash`, `slide`, `cut` |
 
 `@word` times something on a spoken word of that shot (`@every`, `@million#2` for the 2nd one, `@50%`, `@1.5` s).
-Counters: `short=true` prints 130M instead of 130,000,000. Overlay positions: `top top_left top_right center left right bottom`.
+Counters: `short=true` prints 130M instead of 130,000,000.
+**Interactive stories** ("choose your path"): `choice "A" "time" "B" "time" [n=] [title=] [keep=false]` shows two
+options with the video time to skip to and a countdown bar (best over two `inset half` screens on `@ void`); option A
+says KEEP WATCHING unless `keep=false`. `ending "text" kind=best|good|okay|bad n= of= back=m:ss [backText=]` ends a
+branch with THE END, "ENDING n OF m" and a jump-back button. Start each branch with `## Title | PATH A`. Overlay positions: `top top_left top_right center left right bottom`.
 Layout is automatic when you give no x: 1 person centre (left if a side overlay is up), 2 people facing each other,
-props on the free side, beds under lying people, a desk in front of the person sitting at it, camera varied shot to shot.
+props on the free side, beds under lying people (a `leaf_bed` in the wild), a desk in front of the person sitting at it, camera varied shot to shot.
 
 ## Catalog (`.\wis.cmd catalog` prints the live list)
-- **Locations (38):** void, studio, bedroom, living_room, kitchen, office, classroom, library, hospital, lab, street, city, suburb, park, forest, beach, desert, mountain, snow, space, mars, underwater, gym, restaurant, supermarket, courtroom, prison, stage, tv_studio, bank, airplane, car, bathroom, farm, hallway, volcano, cave, map. `void col=#hex` = plain gradient for number/graph shots.
-- **Actions (76):** idle stand talk explain point point_up present wave think scratch_head shrug cheer celebrate clap shocked surprised panic facepalm sad cry angry scared cower sick cough tired yawn stretch look search count hands_hips proud arms_crossed pray hug walk run jump dance exercise lift nod shake_head fall faint dizzy float swim sit sit_talk sit_think sit_sad sit_type type sit_read sit_phone sit_eat drive lie sleep lie_sick read phone call eat drink write hold hold_up give carry push throw shoot sneak
+- **Locations (44):** void, studio, bedroom, living_room, kitchen, office, classroom, library, hospital, lab, street, city, suburb, park, forest, beach, desert, mountain, snow, space, mars, underwater, gym, restaurant, supermarket, courtroom, prison, stage, tv_studio, bank, airplane, car, bathroom, farm, hallway, volcano, cave, jungle, river, crash_site, hut, canopy, hilltop, map. `void col=#hex` = plain gradient for number/graph shots.
+- **Actions (80):** idle stand talk explain point point_up present wave think scratch_head shrug cheer celebrate clap shocked surprised panic facepalm sad cry angry scared cower sick cough tired yawn stretch look gather scoop pour light search count hands_hips proud arms_crossed pray hug walk run jump dance exercise lift nod shake_head fall faint dizzy float swim sit sit_talk sit_think sit_sad sit_type type sit_read sit_phone sit_eat drive lie sleep lie_sick read phone call eat drink write hold hold_up give carry push throw shoot sneak
 - **Expressions (36):** neutral calm happy smile excited laughing proud love starry sad cry worried nervous angry furious determined shocked surprised scared terrified sleepy tired bored sleeping thinking confused suspicious smug sick pain disgusted dizzy dead relieved embarrassed crazy
 - **Outfits:** tshirt hoodie sweater jacket scrubs labcoat suit shirt dress gown pajamas uniform astronaut chef vest tank jumpsuit robe apron none · **Hats:** cap beanie hardhat chef surgical crown party tophat cowboy grad police helmet headphones glasses sunglasses bow halo wizard viking · **Hair:** long pigtails bun ponytail spiky curly afro mohawk bald · **Acc:** stethoscope tie badge nametag backpack medal scarf necklace cape
-- **Props (53):** bed hospital_bed desk table chair office_chair couch bench stool tv laptop computer book_stack bookshelf money_pile money_bag gold_bars coin box door plant lamp fridge car bike tree house rocket sign whiteboard podium trophy cake food_table iv_stand heart_monitor clock calendar globe microphone dog cat ball gift suitcase trash_can toilet battery bulb skull heart cloud crowd
-- **Held (35):** book phone cup burger pizza apple pen sign briefcase money cash_fan coin pill pills syringe flashlight umbrella flower trophy gift key map barbell box bag ball microphone camera sword torch letter newspaper controller bottle knife_fork
+- **Props (77):** bed hospital_bed desk table chair office_chair couch bench stool tv laptop computer book_stack bookshelf money_pile money_bag gold_bars coin box door plant lamp fridge car bike tree house rocket sign whiteboard podium trophy cake food_table iv_stand heart_monitor clock calendar globe microphone dog cat ball gift suitcase trash_can toilet battery bulb skull heart cloud crowd log plane_seat leaf_bed campfire(smoke=) caiman canoe(motor) eyes jaguar berries smoke sticks plane lighter(on) candy_bag tarp glasses shoe bugs spider frog fuel_can arm stingray footprints
+- **Held (38):** book phone cup burger pizza apple pen sign briefcase money cash_fan coin pill pills syringe flashlight umbrella flower trophy gift key map barbell box bag ball microphone camera sword torch letter newspaper controller bottle knife_fork sticks fuel lighter
 - **FX:** shake punch flash confetti money_rain rain snow sparkles hearts zzz sweat question exclaim idea anger puff speedlines glow
-- **Overlays:** counter big title chapter label date timer bar list compare chart icon cross_out flash_text quote · **Icons:** check cross question exclaim heart money skull warning idea zzz arrow_up arrow_down fire clock globe brain battery_low star trophy
+- **Overlays:** counter big title chapter label date timer bar list compare chart icon cross_out flash_text quote choice ending · **Icons:** check cross question exclaim heart money skull warning idea zzz arrow_up arrow_down fire clock globe brain battery_low star trophy
 - **Shots:** wide establishing full medium medium_close close closeup ecu group two_shot · **Moves:** still drift push pull zoom_in pan_left pan_right tilt_up tilt_down shake · **Lighting:** day night evening warm cold dark dream flashback danger toxic
 - **Sounds:** applause bell boing cash clock crowd_cheer crowd_gasp ding door drumroll fanfare glass heartbeat impact monitor_beep phone_ring plane pop punch rain record_scratch riser scribble slide sparkle sting swish thud tick ticks traffic waves whip whoosh … Most sounds are added automatically (transitions, counters, fx, props, ambience per location).
 
@@ -125,12 +130,13 @@ props on the free side, beds under lying people, a desk in front of the person s
   not just a person holding a device. Facts get an `inset card` or a counter, not just narration.
 - Public places (restaurant, street, park, supermarket, office, classroom, city) get `extras=4..8`.
 - Sitting needs nothing: a chair/stool/bench/office chair is added under every sitter and a desk + laptop under
-  typists. Give `seat=couch` etc. only to pick the seat.
+  typists. In the wild (`jungle river hut cave`) sitters get a `log`, lying people a `leaf_bed`; at `crash_site` a `plane_seat`. Give `seat=couch` etc. only to pick the seat.
 - Vary the frame every shot: wide → medium → close-up → insert (screen inset) → number shot.
 - Hook (first 10 s): the premise + the wildest number on screen, camera pushing in. No title card before it.
 - Show, don't decorate: the action on screen is what the sentence says (eats → `eat`, can't sleep → `lie` + `zzz`).
 - Alternate: person shot → number shot (`void` + counter/big/chart) → two-person scene → back.
 - Two people talking: `two_shot`; one explaining: `medium on=doc`; reveals: `close you push` + `shocked@word`.
+- Survival beats: `jungle`/`river`/`crash_site` + `gather` (sticks), `scoop` (water), `pour` (fuel), `light` + `campfire smoke`.
 - Body/health beats: `hospital` + `doc`; science: `lab` + `prof`; money: `bank` + `money_pile`; the future: `space`/`city night`.
 - End on an answer and a warm image (`living_room evening`, sitting together, `happy`).
 
