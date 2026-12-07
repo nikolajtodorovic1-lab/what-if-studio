@@ -322,6 +322,45 @@ const ENV = {
     hutShape(c, o, 380, 800); c.save(); c.translate(1500, 760); c.scale(260, 260); WIS.Props.P.canoe(c, {}); c.restore();
     if (n) { const g = c.createRadialGradient(345, 560, 10, 345, 560, 220); g.addColorStop(0, 'rgba(255,200,110,.5)'); g.addColorStop(1, 'rgba(255,200,110,0)'); c.fillStyle = g; c.fillRect(125, 340, 440, 440); }
   } },
+  // ---------- prison pieces (yard, cellblock, prison_gate) ----------
+  yard: { floor: 800, draw(c, o, R) {
+    const n = o.time === 'night'; sky(c, o, 800); clouds(c, o, 60, 4, 7); hills(c, 470, n ? '#2b2a3a' : '#b9a58a', 50, 4);
+    rect(c, X0, 300, X1 - X0, 500, n ? '#3e434c' : '#a7adb4', 0, 0); for (let x = X0; x < X1; x += 160) { c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(x, 300, 6, 500); }
+    rect(c, X0, 290, X1 - X0, 24, n ? '#4a505a' : '#bfc5cc', 0, 2);
+    for (let x = X0; x < X1; x += 46) { c.beginPath(); c.arc(x, 270, 22, 0, Math.PI * 2); c.lineWidth = 4; c.strokeStyle = '#7d848c'; c.stroke(); }
+    for (const x of [-80, 1960]) { rect(c, x, -40, 70, 340, '#6f757c', 4, 3); rect(c, x - 70, -120, 210, 100, '#5d636b', 6, 3); rect(c, x - 50, -100, 170, 50, n ? '#ffd86a' : '#2a3038', 4, 0); pathPts(c, [[x - 90, -120], [x + 35, -190], [x + 160, -120]]); fs(c, '#4a5058'); }
+    for (const x of [420, 1500]) { rect(c, x, 80, 14, 230, '#555b63', 3, 2); rect(c, x - 40, 60, 94, 34, '#444a52', 6, 2); if (n) { const g = c.createRadialGradient(x + 7, 90, 10, x + 7, 400, 600); g.addColorStop(0, 'rgba(255,245,200,.35)'); g.addColorStop(1, 'rgba(255,245,200,0)'); c.fillStyle = g; c.fillRect(x - 600, 60, 1200, 900); } }
+    if (o.text) { rect(c, 760, 360, 400, 90, '#e8e2cf', 6, 3); text(c, o.text, 960, 408, 40, '#2a2a2a', null, 0, 'Anton', 400); }
+    c.strokeStyle = 'rgba(60,66,74,.55)'; c.lineWidth = 3; for (let x = X0; x < X1; x += 36) { c.beginPath(); c.moveTo(x, 520); c.lineTo(x + 60, 700); c.stroke(); c.beginPath(); c.moveTo(x + 60, 520); c.lineTo(x, 700); c.stroke(); }
+    for (let x = X0; x < X1; x += 300) rect(c, x, 500, 12, 210, '#5d636b', 3, 2); rect(c, X0, 500, X1 - X0, 10, '#5d636b', 0, 0);
+    grad(c, 700, Y1, n ? '#4a4d52' : '#b8b3a6', n ? '#35373b' : '#9c968a'); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 6; c.beginPath(); c.moveTo(X0, 900); c.lineTo(X1, 900); c.stroke();
+    rect(c, 1580, 730, 260, 26, '#3a3f47', 6, 3); for (const x of [1600, 1800]) rect(c, x, 754, 14, 50, '#2a2e35', 2, 2); rect(c, 1560, 690, 30, 60, '#555', 4, 2); rect(c, 1830, 690, 30, 60, '#555', 4, 2); rect(c, 1585, 712, 250, 10, '#777', 3, 0);
+    for (let i = 0; i < 3; i++) { rect(c, 150 + i * 160, 740, 120, 20, '#7a7f87', 4, 2); rect(c, 160 + i * 160, 758, 10, 40, '#5d636b', 2, 0); rect(c, 250 + i * 160, 758, 10, 40, '#5d636b', 2, 0); }
+  } },
+  cellblock: { draw(c, o, R) {
+    const n = o.time === 'night'; wall(c, n ? '#4b5058' : '#9aa0a7'); const op = o.open ? 1 : 0;
+    for (const [y0, h] of [[-150, 380], [330, 430]]) {
+      for (let x = X0 + 40; x < X1; x += 260) {
+        rect(c, x, y0, 220, h, n ? '#20242a' : '#3a3f47', 4, 3); rect(c, x + 20, y0 + 40, 70, 60, n ? '#ffd86a' : '#6f757c', 2, 0);
+        rect(c, x + 120, y0 + h - 120, 90, 24, '#7d848c', 2, 2);
+        const dx = op * 170; c.save(); rrect(c, x, y0, 220, h, 4); c.clip(); for (let b = 0; b < 8; b++) rect(c, x + 8 + b * 27 + dx, y0, 9, h, '#8d949c', 3, 1); rect(c, x + dx, y0 + h * .45, 220, 12, '#8d949c', 2, 1); c.restore();
+        text(c, String(y0 < 0 ? 300 + Math.round((x - X0) / 260) : 200 + Math.round((x - X0) / 260) + 10), x + 110, y0 + 26, 24, '#e8e2cf', null, 0, 'Poppins', 700);
+      }
+    }
+    rect(c, X0, 230, X1 - X0, 40, '#5d636b', 0, 3); for (let x = X0; x < X1; x += 70) rect(c, x, 270, 8, 60, '#5d636b', 2, 0); rect(c, X0, 300, X1 - X0, 10, '#5d636b', 0, 0);
+    for (let x = X0 + 300; x < X1; x += 700) { rect(c, x, -170, 160, 24, '#e9ecef', 6, 2); if (n) { const g = c.createRadialGradient(x + 80, -150, 10, x + 80, 300, 700); g.addColorStop(0, 'rgba(220,240,255,.25)'); g.addColorStop(1, 'rgba(220,240,255,0)'); c.fillStyle = g; c.fillRect(x - 620, -170, 1400, 1300); } }
+    tiles(c, n ? '#4a4d52' : '#8d8f93', FLOOR, 160); c.fillStyle = 'rgba(230,200,60,.55)'; c.fillRect(X0, FLOOR + 30, X1 - X0, 10);
+  } },
+  prison_gate: { floor: 800, draw(c, o, R) {
+    const n = o.time === 'night'; sky(c, o, 800); clouds(c, o, 80, 4, 2); hills(c, 520, n ? '#2b2a3a' : '#c9a578', 70, 6);
+    rect(c, X0, 280, X1 - X0, 520, n ? '#3e434c' : '#8d939a', 0, 3); for (let x = X0; x < X1; x += 180) { c.fillStyle = 'rgba(0,0,0,.1)'; c.fillRect(x, 280, 8, 520); }
+    for (let x = X0; x < X1; x += 46) { c.beginPath(); c.arc(x, 262, 20, 0, Math.PI * 2); c.lineWidth = 4; c.strokeStyle = '#7d848c'; c.stroke(); }
+    for (const x of [380, 1400]) { rect(c, x, 60, 140, 740, n ? '#4a505a' : '#7d848c', 6, 3); rect(c, x - 30, 20, 200, 70, '#5d636b', 6, 3); rect(c, x + 30, 120, 80, 50, n ? '#ffd86a' : '#2a3038', 4, 0); }
+    rect(c, 620, 360, 680, 440, '#2a2e35', 8, 3); for (let b = 0; b < 16; b++) rect(c, 640 + b * 41, 380, 12, 420, '#8d949c', 3, 1); rect(c, 620, 560, 680, 16, '#8d949c', 2, 1);
+    rect(c, 560, 250, 800, 90, '#e8e2cf', 8, 3); const t = String(o.text || 'BLACKRIDGE PENITENTIARY').split('\\n'); t.forEach((l, i) => text(c, l, 960, 300 + i * 34 - (t.length - 1) * 17, t.length > 1 && i ? 24 : 46, '#2a2a2a', null, 0, i ? 'Poppins' : 'Anton', i ? 700 : 400));
+    grad(c, 790, Y1, n ? '#3a3830' : '#d8c39a', n ? '#2a2822' : '#b9a172'); c.beginPath(); c.moveTo(700, 800); c.lineTo(1220, 800); c.lineTo(1700, Y1); c.lineTo(220, Y1); c.closePath(); c.fillStyle = n ? '#2e3036' : '#6f7378'; c.fill();
+    c.strokeStyle = '#f2d24a'; c.lineWidth = 10; c.setLineDash([60, 50]); c.beginPath(); c.moveTo(960, 805); c.lineTo(960, Y1); c.stroke(); c.setLineDash([]);
+  } },
   map: { floor: 1080, draw(c, o, R) {
     grad(c, Y0, Y1, '#6fb7e0', '#4f9bc9'); c.fillStyle = 'rgba(255,255,255,.15)'; for (let x = X0; x < X1; x += 120) c.fillRect(x, Y0, 2, Y1 - Y0); for (let y = Y0; y < Y1; y += 120) c.fillRect(X0, y, X1 - X0, 2);
     const land = '#9fd38a'; const blob = (pts) => { smoothPath(c, pts); c.fillStyle = land; c.fill(); c.lineWidth = 4; c.strokeStyle = '#5f9a50'; c.stroke(); };

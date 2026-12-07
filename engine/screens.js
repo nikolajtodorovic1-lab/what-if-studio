@@ -75,6 +75,14 @@ function drawBrowser(ctx, o, b, lt) {
   for (let i = 0; i < 4; i++) { const k = clamp((lt2 - i * .15) / .3); if (k <= 0) continue; ctx.globalAlpha = k; const y = top + 60 + i * 92; rrect(ctx, b.x0 + 60, y, (b.w - 120) * .45, 18, 9); ctx.fillStyle = '#3b6fe0'; ctx.fill(); rrect(ctx, b.x0 + 60, y + 32, (b.w - 120) * (.9 - (i % 2) * .2), 12, 6); ctx.fillStyle = '#c9ced8'; ctx.fill(); rrect(ctx, b.x0 + 60, y + 54, (b.w - 120) * .6, 12, 6); ctx.fill(); ctx.globalAlpha = 1; }
 }
 function drawText(ctx, o, b, lt) {
+  if (WIS.THEME && WIS.THEME.title === 'prison' && o.device === 'card') {   // a manila case file: paper, red stamp heading, typed lines
+    ctx.fillStyle = '#d8c79c'; ctx.fillRect(b.x0, b.y0, b.w, b.h); ctx.fillStyle = 'rgba(120,90,40,.12)'; for (let i = 0; i < 40; i++) ctx.fillRect(b.x0 + ((i * 7919) % 997) / 997 * b.w, b.y0 + ((i * 104729) % 991) / 991 * b.h, 30, 3);
+    ctx.fillStyle = '#c2ad78'; ctx.fillRect(b.x0, b.y0, b.w, 16); ctx.fillStyle = '#16161a'; for (let x = b.x0; x < b.x0 + b.w; x += 60) ctx.fillRect(x, b.y0 + b.h - 14, 30, 14);
+    const lines = String(o.text || '').split('/').map(s => s.trim()); const k = EASE.back(clamp(lt / .35)); ctx.save(); ctx.translate(b.cx, b.cy); ctx.scale(k, k);
+    const sz = Math.min(...lines.map((l, i) => fitText(ctx, l, b.w - 100, i ? 66 : 84, 'Anton', 400)));
+    lines.forEach((l, i) => { const y = (i - (lines.length - 1) / 2) * sz * 1.25; if (i === 0 && lines.length > 1) { ctx.save(); ctx.rotate(-.03); ctx.font = `400 ${sz}px Anton`; const tw = ctx.measureText(l).width + 40; ctx.lineWidth = 5; ctx.strokeStyle = '#b3261e'; ctx.strokeRect(-tw / 2, y - sz * .62, tw, sz * 1.24); text(ctx, l, 0, y, sz, '#b3261e', null, 0, 'Anton', 400); ctx.restore(); } else text(ctx, l, 0, y, sz * (lines.length > 1 ? .9 : 1), '#24211c', null, 0, 'Anton', 400); });
+    ctx.restore(); return;
+  }
   const g = ctx.createLinearGradient(0, b.y0, 0, b.y0 + b.h); g.addColorStop(0, o.col || '#1d2440'); g.addColorStop(1, shade(o.col || '#1d2440', -.4)); ctx.fillStyle = g; ctx.fillRect(b.x0, b.y0, b.w, b.h);
   const lines = String(o.text || '').split('/').map(s => s.trim()); const sz = Math.min(...lines.map(l => fitText(ctx, l, b.w - 80, o.device === 'phone' ? 54 : 80, 'Poppins', 700)));
   const k = EASE.back(clamp(lt / .35)); ctx.save(); ctx.translate(b.cx, b.cy); ctx.scale(k, k);
@@ -95,7 +103,7 @@ function frame(ctx, o, b) {
 }
 function glass(ctx, o, b) {
   const d = b.d; rrect(ctx, b.x0, b.y0, b.w, b.h, d.r);
-  if (o.device === 'card' || o.device === 'half') { ctx.lineWidth = 5; ctx.strokeStyle = o.device === 'card' ? (o.border || YEL) : 'rgba(255,255,255,.9)'; ctx.stroke(); }
+  if (o.device === 'card' || o.device === 'half') { ctx.lineWidth = 5; ctx.strokeStyle = o.device === 'card' ? (o.border || (WIS.THEME && WIS.THEME.title === 'prison' ? '#16161a' : YEL)) : 'rgba(255,255,255,.9)'; ctx.stroke(); }
   if (o.device === 'phone') { rrect(ctx, b.cx - 60, b.y0 + 14, 120, 30, 15); ctx.fillStyle = '#0b0b0f'; ctx.fill(); }
   const g = ctx.createLinearGradient(b.x0, b.y0, b.x0 + b.w, b.y0 + b.h); g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(.35, 'rgba(255,255,255,0)'); ctx.save(); rrect(ctx, b.x0, b.y0, b.w, b.h, d.r); ctx.clip(); ctx.fillStyle = g; ctx.fillRect(b.x0, b.y0, b.w, b.h); ctx.restore();
 }
@@ -109,7 +117,8 @@ function inset(ctx, o, lt, sc, p) {
   const card = o.device === 'card' && o.text && (o.scene || o.items);
   const inner = card ? Object.assign({}, b, { y0: b.y0 + 70, h: b.h - 70, cy: b.cy + 35 }) : b;
   if (o.scene && p) drawLive(ctx, o, inner, sc, p); else if (o.items) drawChat(ctx, o, inner, lt, sc); else if (o.search != null) drawBrowser(ctx, o, inner, lt); else drawText(ctx, o, inner, lt);
-  if (card) { ctx.fillStyle = '#12142a'; ctx.fillRect(b.x0, b.y0, b.w, 70); text(ctx, String(o.text).toUpperCase(), b.cx, b.y0 + 38, fitText(ctx, String(o.text).toUpperCase(), b.w - 60, 34, 'Poppins', 700), YEL, null, 0, 'Poppins', 700); }
+  const pz = WIS.THEME && WIS.THEME.title === 'prison';
+  if (card) { ctx.fillStyle = pz ? '#2b2f35' : '#12142a'; ctx.fillRect(b.x0, b.y0, b.w, 70); const ht = String(o.text).toUpperCase(); text(ctx, ht, b.cx, b.y0 + 38, fitText(ctx, ht, b.w - 60, pz ? 40 : 34, pz ? 'Anton' : 'Poppins', pz ? 400 : 700), pz ? WIS.THEME.accent : YEL, null, 0, pz ? 'Anton' : 'Poppins', pz ? 400 : 700); }
   if (o.device === 'half' && o.text) { ctx.font = '700 34px Poppins'; const tw = ctx.measureText(String(o.text).toUpperCase()).width + 44; rrect(ctx, b.x0 + 24, b.y0 + 24, tw, 54, 27); ctx.fillStyle = 'rgba(10,12,24,.75)'; ctx.fill(); text(ctx, String(o.text).toUpperCase(), b.x0 + 46, b.y0 + 52, 34, '#fff', null, 0, 'Poppins', 700, 'left'); }
   ctx.restore(); glass(ctx, o, b); ctx.restore();
 }

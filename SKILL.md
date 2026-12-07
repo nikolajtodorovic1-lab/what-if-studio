@@ -65,6 +65,7 @@ title: What If You Read Every Book Ever Written?
 minutes: 8
 voice: am_michael          # narrator: leave as is (= Chatterbox's own voice), or a recording to copy: voice: me.wav
 music: curious             # curious | playful | wonder | dark | off | path/to/file.mp3
+theme: prison              # optional: cards and overlays in the video's own style (see Themes)
 cast: you = hoodie #3b82f6 | mom = dress #e5577a hair=long | doc = scrubs hat=surgical acc=stethoscope af_sarah
 
 ## The Plan                                  <- chapter: title card on the next shot + a fade
@@ -76,7 +77,7 @@ Every novel, every textbook, every cookbook.
 mom: "Sweetie, have you eaten today?"
 you: "Just one more chapter."
 ```
-Header keys: `title minutes voice speed music cast dialogue_voice captions(on/off) blur watermark`.
+Header keys: `title minutes voice speed music theme cast dialogue_voice captions(on/off) blur watermark`.
 **Cast**: `name = outfit #colour [#pants] hat hair acc… glasses voice`. `you` exists even if not in the cast.
 **Voice:** the narrator is **Chatterbox** (local, free, on the GPU) in its default voice. Characters with a Kokoro voice in
 the cast (`mom = dress af_sarah`) get Chatterbox copying that Kokoro voice, so each character sounds different.
@@ -109,16 +110,28 @@ Layout is automatic when you give no x: 1 person centre (left if a side overlay 
 props on the free side, beds under lying people (a `leaf_bed` in the wild), sitters on a seat (or on the ground in the wild), a desk in front of the person sitting at it, camera varied shot to shot.
 
 ## Catalog (`.\wis.cmd catalog` prints the live list)
-- **Locations (44):** void, studio, bedroom, living_room, kitchen, office, classroom, library, hospital, lab, street, city, suburb, park, forest, beach, desert, mountain, snow, space, mars, underwater, gym, restaurant, supermarket, courtroom, prison, stage, tv_studio, bank, airplane, car, bathroom, farm, hallway, volcano, cave, jungle, river, crash_site, hut, canopy, hilltop, map. `void col=#hex` = plain gradient for number/graph shots.
+- **Locations (47):** void, studio, bedroom, living_room, kitchen, office, classroom, library, hospital, lab, street, city, suburb, park, forest, beach, desert, mountain, snow, space, mars, underwater, gym, restaurant, supermarket, courtroom, prison, stage, tv_studio, bank, airplane, car, bathroom, farm, hallway, volcano, cave, jungle, river, crash_site, hut, canopy, hilltop, yard, cellblock (`open=1` slides the bars aside), prison_gate (`text="BLACKRIDGE
+PENITENTIARY"` = the sign), map. `void col=#hex` = plain gradient for number/graph shots.
 - **Actions (80):** idle stand talk explain point point_up present wave think scratch_head shrug cheer celebrate clap shocked surprised panic facepalm sad cry angry scared cower sick cough tired yawn stretch look gather scoop pour light search count hands_hips proud arms_crossed pray hug walk run jump dance exercise lift nod shake_head fall faint dizzy float swim sit sit_talk sit_think sit_sad sit_type type sit_read sit_phone sit_eat drive lie sleep lie_sick read phone call eat drink write hold hold_up give carry push throw shoot sneak
 - **Expressions (36):** neutral calm happy smile excited laughing proud love starry sad cry worried nervous angry furious determined shocked surprised scared terrified sleepy tired bored sleeping thinking confused suspicious smug sick pain disgusted dizzy dead relieved embarrassed crazy
 - **Outfits:** tshirt hoodie sweater jacket scrubs labcoat suit shirt dress gown pajamas uniform astronaut chef vest tank jumpsuit robe apron none · **Hats:** cap beanie hardhat chef surgical crown party tophat cowboy grad police helmet headphones glasses sunglasses bow halo wizard viking · **Hair:** long pigtails bun ponytail spiky curly afro mohawk bald · **Acc:** stethoscope tie badge nametag backpack medal scarf necklace cape
-- **Props (77):** bed hospital_bed desk table chair office_chair couch bench stool tv laptop computer book_stack bookshelf money_pile money_bag gold_bars coin box door plant lamp fridge car bike tree house rocket sign whiteboard podium trophy cake food_table iv_stand heart_monitor clock calendar globe microphone dog cat ball gift suitcase trash_can toilet battery bulb skull heart cloud crowd log plane_seat leaf_bed campfire(smoke=) caiman canoe(motor) eyes jaguar berries smoke sticks plane lighter(on) candy_bag tarp glasses shoe bugs spider frog fuel_can arm stingray footprints
+- **Props (78):** bed hospital_bed desk table chair office_chair couch bench stool tv laptop computer book_stack bookshelf money_pile money_bag gold_bars coin box door plant lamp fridge car bike tree house rocket sign whiteboard podium trophy cake food_table iv_stand heart_monitor clock calendar globe microphone dog cat ball gift suitcase trash_can toilet battery bulb skull heart cloud crowd log plane_seat leaf_bed campfire(smoke=) caiman canoe(motor) eyes jaguar berries smoke sticks plane lighter(on) candy_bag tarp glasses shoe bugs spider frog fuel_can arm stingray footprints bunk
 - **Held (38):** book phone cup burger pizza apple pen sign briefcase money cash_fan coin pill pills syringe flashlight umbrella flower trophy gift key map barbell box bag ball microphone camera sword torch letter newspaper controller bottle knife_fork sticks fuel lighter
 - **FX:** shake punch flash confetti money_rain rain snow sparkles hearts zzz sweat question exclaim idea anger puff speedlines glow
 - **Overlays:** counter big title chapter label date timer bar list compare chart icon cross_out flash_text quote choice ending · **Icons:** check cross question exclaim heart money skull warning idea zzz arrow_up arrow_down fire clock globe brain battery_low star trophy
 - **Shots:** wide establishing full medium medium_close close closeup ecu group two_shot · **Moves:** still drift push pull zoom_in pan_left pan_right tilt_up tilt_down shake · **Lighting:** day night evening warm cold dark dream flashback danger toxic
 - **Sounds:** applause bell boing cash clock crowd_cheer crowd_gasp ding door drumroll fanfare glass heartbeat impact monitor_beep phone_ring plane pop punch rain record_scratch riser scribble slide sparkle sting swish thud tick ticks traffic waves whip whoosh … Most sounds are added automatically (transitions, counters, fx, props, ambience per location).
+
+## Themes (cards always fit the video)
+Every video's cards and overlays match its world, not a generic look. Set `theme:` in the header when one fits,
+and when none fits, build a new one in `engine/overlays.js` + `engine/screens.js` + `THEMES` in `engine/compositor.js`
+before writing the script (then `wis review` the cards).
+- **prison** (crime, jail, heists, escapes): orange accent, Anton stencil type. Title = riveted steel slab with hazard
+  tape, padlock, bars dropping and a searchlight; `kicker=` becomes a red rubber stamp. Chapter cards the same.
+  `date` = steel plate, `label` = inmate tag, `list` = numbered orange squares, `compare` = steel plates with VS,
+  `quote` = torn page taped to the wall (top of frame), `inset card` = manila case file with a stamped heading, HUD = steel pill.
+  Prison places: `prison` (cell), `cellblock`, `yard`, `prison_gate`, `courtroom`; lying in a cell uses a `bunk`.
+- No theme = the default clean look.
 
 ## Directing tips
 **Scene logic (the viewer must never be confused):**

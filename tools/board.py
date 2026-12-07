@@ -331,7 +331,7 @@ def run(script_path, project_dir):
             chapter = line.lstrip('#').strip(); chapter_n += 1
             chapter, _, kick = chapter.partition('|'); chapter, kick = chapter.strip(), kick.strip()   # "## Title | PATH A" sets the tag
             continue
-        m = re.match(r'^(title|minutes|voice|speed|music|cast|dialogue_voice|captions|blur|watermark):\s*(.*)$', line, re.I)
+        m = re.match(r'^(title|minutes|voice|speed|music|cast|dialogue_voice|captions|blur|watermark|theme):\s*(.*)$', line, re.I)
         if m and cur is None:
             k, v = m.group(1).lower(), m.group(2).strip()
             if k == 'title': story['title'] = v
@@ -344,13 +344,14 @@ def run(script_path, project_dir):
             elif k == 'captions': story.setdefault('config', {})['captions'] = v.lower() not in ('off', 'no', 'false')
             elif k == 'blur': story.setdefault('config', {})['bgBlur'] = float(v)
             elif k == 'watermark': story.setdefault('config', {})['watermark'] = v
+            elif k == 'theme': story.setdefault('config', {})['theme'] = v.lower()
             continue
         if line.startswith('@'):
             parts = split_parts(line[1:])
             loc_t = toks(parts[0]); sc = {'location': loc_t[0], 'lines': [], 'src': ln}
             for t in loc_t[1:]:
                 k, v = kv(t)
-                if k in ('wall', 'col', 'text', 'board', 'planet', 'px', 'py', 'pr', 'screen'): sc.setdefault('env', {})[k] = v
+                if k in ('wall', 'col', 'text', 'board', 'planet', 'px', 'py', 'pr', 'screen', 'open'): sc.setdefault('env', {})[k] = v
                 elif k: sc[k] = v
                 elif t in TIME_WORDS: sc['time'] = t
                 elif t in C['lighting']: sc['lighting'] = t

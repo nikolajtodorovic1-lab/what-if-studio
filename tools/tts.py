@@ -133,6 +133,11 @@ def say_number(s, year_ok=True):
 
 def spoken_word(tok):
     """one script word -> what the voice should say (often the same word)"""
+    m = re.fullmatch(r'([^\w]*)(\d{1,2}):(\d{2})([^\w]*)', tok)          # clock times: 3:13 -> three thirteen, 3:05 -> three oh five
+    if m:
+        h, mi = int(m.group(2)), int(m.group(3))
+        w = say_int(h) + (" o'clock" if mi == 0 else ' oh ' + _ONES[mi] if mi < 10 else ' ' + say_int(mi))
+        return m.group(1) + w + m.group(4)
     m = re.fullmatch(r'([^\w$£€]*)([$£€]?)(\d[\d,.]*\d|\d)(st|nd|rd|th|%|k|m|b|bn|t|s)?([^\w]*)', tok, re.I)
     if not m: return tok
     pre, cur, num, suf, post = m.groups(); suf = (suf or '').lower()

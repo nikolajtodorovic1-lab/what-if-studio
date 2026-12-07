@@ -72,14 +72,14 @@ function prepare(scene, story) {
   return p;
 }
 // a lying actor gets a bed under them (hospital bed in a hospital) unless the scene already has one near them
-const BED_TOP = { bed: .06, hospital_bed: .15, leaf_bed: .03 };
+const BED_TOP = { bed: .06, hospital_bed: .15, leaf_bed: .03, bunk: .12 };
 const WILD = new Set(['jungle', 'river', 'crash_site', 'hut', 'cave']);
 function autoBeds(sc, tracks) {
   sc.props = sc.props || [];
   tracks.forEach(tr => {
     const base = tr.acts[0].do || 'idle'; if (!A.LYING.has(base) || tr.a.y != null || tr.a.bed === false) return;
     let bed = sc.props.find(p => BED_TOP[p.type] != null && Math.abs(num(p.x, .5) - num(tr.a.x, .5)) < .2);
-    if (!bed) { bed = { type: sc.location === 'hospital' ? 'hospital_bed' : WILD.has(sc.location) ? 'leaf_bed' : 'bed', x: num(tr.a.x, .5), z: tr.z + .01, auto: true }; sc.props.push(bed); }
+    if (!bed) { bed = { type: sc.location === 'hospital' ? 'hospital_bed' : sc.location === 'prison' ? 'bunk' : WILD.has(sc.location) ? 'leaf_bed' : 'bed', x: num(tr.a.x, .5), z: tr.z + .01, auto: true }; sc.props.push(bed); }
     if (tr.a.lieH == null) tr.a.lieH = BED_TOP[bed.type];
     if (tr.a.x == null) tr.a.x = num(bed.x, .5);
   });
@@ -88,7 +88,7 @@ function autoBeds(sc, tracks) {
 // The seat sits under the thighs (legs point the way the actor faces) and is drawn behind the actor.
 // Wild and nature places (survival stories) sit on the ground by default; `sit=ground|seat` on the location line
 // sets it for a shot, `seat=ground` / `seat=log` on an actor sets it for one person.
-const SEAT_REACH = { chair: .1, office_chair: .1, stool: .1, bench: .3, couch: .45, bed: .4, hospital_bed: .4, car: .3, log: .14, plane_seat: .12 };
+const SEAT_REACH = { chair: .1, office_chair: .1, stool: .1, bench: .3, couch: .45, bed: .4, hospital_bed: .4, bunk: .4, car: .3, log: .14, plane_seat: .12 };
 const OUTDOOR = new Set(['park', 'street', 'city', 'suburb', 'beach', 'forest', 'mountain', 'desert', 'farm', 'snow']);
 const DESKY = new Set(['office', 'lab', 'tv_studio', 'bank', 'courtroom']);
 const SIT_GROUND = new Set([...WILD, 'canopy', 'hilltop', 'forest', 'beach', 'desert', 'mountain', 'snow', 'volcano', 'mars']);
@@ -111,6 +111,8 @@ function autoSeats(sc, tracks) {
 // background people ("extras=6" on the shot line): blurred, small, busy, so places feel lived in
 const EXTRA_LOOK = {
   hospital: [['scrubs', '#2bb3a3'], ['scrubs', '#5aa9ff'], ['labcoat'], ['gown', '#a9cbe6']], office: [['suit', '#2b3040'], ['shirt', '#e9edf2'], ['sweater', '#7a8b99']],
+  yard: [['jumpsuit', '#f08a24'], ['jumpsuit', '#e07a2a'], ['jumpsuit', '#f08a24'], ['tank', '#e9e5da'], ['uniform', '#28406e']],
+  cellblock: [['jumpsuit', '#f08a24'], ['jumpsuit', '#e07a2a'], ['jumpsuit', '#f08a24'], ['uniform', '#28406e']], prison: [['jumpsuit', '#f08a24'], ['jumpsuit', '#e07a2a']],
   lab: [['labcoat'], ['labcoat'], ['shirt']], classroom: [['hoodie', '#f08a24'], ['tshirt', '#e5577a'], ['sweater', '#5aa469']],
 };
 const PALETTE = ['#e5577a', '#f08a24', '#5aa469', '#8b5cf6', '#e9c46a', '#2a9d8f', '#c0504d', '#7a8b99', '#f4a261', '#577590'];

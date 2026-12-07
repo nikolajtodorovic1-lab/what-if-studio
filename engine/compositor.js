@@ -10,7 +10,7 @@ const cache = new Map();
 let STORY = null;
 
 function boot(story) {
-  STORY = story; cache.clear();
+  STORY = story; cache.clear(); WIS.THEME = THEMES[(story.config || {}).theme] || null;
   story.config = Object.assign({ captions: true, captionY: 958, captionSize: 54, captionWords: 7, captionStyle: 'phrase', highlight: '#ffc93c', bgBlur: 7, handheld: 1.6, vignette: .38, charScale: 1, dof: 5, grain: .07, bloom: .16, hud: true }, story.config || {});
   story.cast = story.cast || {};
   story.scenes.forEach(sc => { sc._chunks = chunks(sc); });
@@ -56,12 +56,23 @@ function film(ctx, frame) {
   if (C.grain > 0) { ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = C.grain; ctx.imageSmoothingEnabled = false; ctx.drawImage(grainTiles()[frame % 4], 0, 0, W, H); ctx.imageSmoothingEnabled = true; }
   ctx.restore();
 }
+// ---------- themes (set by `theme:` in the script header): cards, tags, numbers and the chapter pill match the story ----------
+const THEMES = {
+  prison: { title: 'prison', accent: '#ff8c1a', font: 'Anton' },
+};
 // ---------- HUD: the chapter you are in, as a small pill top left (not over its own title card) ----------
 function hud(ctx, sc, t) {
   if (!STORY.config.hud || !sc.chapter || sc.hud === false || (sc.overlays || []).some(o => o.device === 'half' || o.type === 'ending')) return;
   const card = (sc.overlays || []).find(o => o.type === 'title' && o.until != null); const k = card ? clamp((t - card.until + .1) / .4) : 1; if (k <= 0) return;
   const label = String(sc.chapter.title).toUpperCase(), kick = sc.chapter.kick || `CHAPTER ${sc.chapter.n}`;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = k * .95;
+  if (WIS.THEME && WIS.THEME.title === 'prison') {   // a stencilled steel tag with a strip of hazard tape
+    ctx.font = '400 30px Anton'; const w1 = ctx.measureText(kick).width; ctx.font = '400 24px Anton'; const w2 = ctx.measureText(label).width; const w = w1 + w2 + 96;
+    ctx.fillStyle = 'rgba(30,33,38,.9)'; ctx.fillRect(52, 44, w, 62); ctx.lineWidth = 3; ctx.strokeStyle = '#7d848c'; ctx.strokeRect(52, 44, w, 62);
+    ctx.save(); ctx.beginPath(); ctx.rect(52, 44, 22, 62); ctx.clip(); ctx.fillStyle = '#f2c230'; ctx.fillRect(52, 44, 22, 62); ctx.fillStyle = '#16161a'; for (let y = 30; y < 120; y += 22) { ctx.beginPath(); ctx.moveTo(52, y); ctx.lineTo(74, y - 14); ctx.lineTo(74, y - 3); ctx.lineTo(52, y + 11); ctx.fill(); } ctx.restore();
+    text(ctx, kick, 90, 77, 30, WIS.THEME.accent, null, 0, 'Anton', 400, 'left'); text(ctx, label, 112 + w1, 78, 24, '#d9dde2', null, 0, 'Anton', 400, 'left');
+    ctx.restore(); return;
+  }
   ctx.font = '700 26px Poppins'; const w1 = ctx.measureText(kick).width; ctx.font = '700 19px Poppins'; const w2 = ctx.measureText(label).width + label.length * 2; const w = w1 + w2 + 110;
   rrect(ctx, 52, 44, w, 64, 32); ctx.fillStyle = 'rgba(14,22,40,.82)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(170,215,255,.55)'; ctx.stroke();
   ctx.strokeStyle = '#8fd3ff'; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; for (const dy of [-5, 5]) { ctx.beginPath(); for (let i = 0; i <= 12; i++) { const xx = 76 + i * 2, yy = 76 + dy + Math.sin(i / 12 * Math.PI * 2) * 4; i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.stroke(); }

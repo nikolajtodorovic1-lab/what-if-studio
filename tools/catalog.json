@@ -43,6 +43,9 @@
   "river",
   "crash_site",
   "hut",
+  "yard",
+  "cellblock",
+  "prison_gate",
   "map"
  ],
  "actions": [
@@ -232,6 +235,7 @@
  ],
  "props": [
   "bed",
+  "bunk",
   "hospital_bed",
   "desk",
   "table",

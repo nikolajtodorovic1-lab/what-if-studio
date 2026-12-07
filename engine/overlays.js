@@ -18,6 +18,44 @@ function autoPos(o, p) {
   if (p && p.tracks) { const t0 = p._t || 0; for (const tr of p.tracks) { const s = p.screenOf(tr.key); if (s && s.headTop < 300 && Math.abs(s.x - 960) < 420) { o._pos = s.x < 960 ? 'top_right' : 'top_left'; break; } } }
   return o._pos;
 }
+// ---------- themes: `theme: prison` in the script header restyles the cards, tags, stamps and numbers to fit the story ----------
+const TH = () => WIS.THEME || null;
+const ACC = () => (TH() && TH().accent) || YEL;
+const HFONT = () => (TH() && TH().font) || 'Poppins';
+function hazard(ctx, x, y, w, h, a = '#f2c230', b = '#16161a', step = 34) {
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.fillStyle = a; ctx.fillRect(x, y, w, h); ctx.fillStyle = b;
+  for (let i = -h; i < w + h; i += step * 2) { ctx.beginPath(); ctx.moveTo(x + i, y + h); ctx.lineTo(x + i + step, y + h); ctx.lineTo(x + i + step + h, y); ctx.lineTo(x + i + h, y); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+function rivets(ctx, x, y, w, h, gap = 120) { const dot = (cx, cy) => { circle(ctx, cx, cy, 7); ctx.fillStyle = '#9aa1a9'; ctx.fill(); circle(ctx, cx - 2, cy - 2, 2.5); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fill(); };
+  for (let xx = x + 22; xx <= x + w - 20; xx += gap) { dot(xx, y + 18); dot(xx, y + h - 18); } for (let yy = y + 18 + gap; yy < y + h - 40; yy += gap) { dot(x + 22, yy); dot(x + w - 22, yy); } }
+function steelPlate(ctx, x, y, w, h, col = '#3a3f47') { const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, shade(col, .12)); g.addColorStop(1, shade(col, -.18)); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,.04)'; for (let i = 0; i < 60; i++) { const r = ((i * 7919) % 997) / 997, q = ((i * 104729) % 991) / 991; ctx.fillRect(x + r * w, y + q * h, 3 + r * 5, 2); }
+  ctx.lineWidth = 6; ctx.strokeStyle = '#7d848c'; ctx.strokeRect(x + 3, y + 3, w - 6, h - 6); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.strokeRect(x + 9, y + 9, w - 18, h - 18); }
+function stamp(ctx, str, x, y, size, col, rot, k) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); const s = 1 + (1 - k) * .8; ctx.scale(s, s); ctx.globalAlpha *= k; ctx.font = `400 ${size}px Anton`; const w = ctx.measureText(str).width + 50;
+  ctx.lineWidth = 6; ctx.strokeStyle = col; ctx.strokeRect(-w / 2, -size * .72, w, size * 1.42); ctx.lineWidth = 2; ctx.strokeRect(-w / 2 + 8, -size * .72 + 8, w - 16, size * 1.42 - 16);
+  text(ctx, str, 0, 2, size, col, null, 0, 'Anton', 400); ctx.restore(); }
+function padlock(ctx, lt) { ctx.save(); const open = clamp((lt - .9) / .3); ctx.translate(0, 0); ctx.lineWidth = 16; ctx.strokeStyle = '#b9c0c8'; ctx.beginPath(); ctx.arc(0, -40 - open * 22, 40, Math.PI, 0); ctx.lineTo(40, -10 - open * 22); ctx.moveTo(-40, -40 - open * 22); ctx.lineTo(-40, -10); ctx.stroke();
+  rrect(ctx, -62, -14, 124, 92, 12); ctx.fillStyle = '#f08a24'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#16161a'; ctx.stroke(); circle(ctx, 0, 22, 12); ctx.fillStyle = '#16161a'; ctx.fill(); ctx.fillRect(-5, 22, 10, 30); ctx.restore(); }
+// the prison title / chapter card: bars drop over the scene, a searchlight sweeps, a riveted steel slab with hazard tape,
+// a stencil headline and a red rubber stamp. Headline = text (the chapter's name), stamp = kicker (CHAPTER 2, 14 MONTHS EARLIER)
+function prisonTitle(ctx, o, lt, k) {
+  const sweep = ((lt * .35) % 1.4) - .2; const sx = sweep * W; const g = ctx.createRadialGradient(sx, -200, 40, sx, 500, 900); g.addColorStop(0, 'rgba(235,245,255,.28)'); g.addColorStop(1, 'rgba(235,245,255,0)');
+  ctx.save(); ctx.beginPath(); ctx.moveTo(sx - 40, -200); ctx.lineTo(sx + 40, -200); ctx.lineTo(sx + 420, H); ctx.lineTo(sx - 420, H); ctx.closePath(); ctx.fillStyle = g; ctx.fill(); ctx.restore();
+  const drop = EASE.bounce ? EASE.bounce(clamp(lt / .7)) : EASE.out(clamp(lt / .7));
+  ctx.save(); ctx.translate(0, (drop - 1) * H); for (let x = 40; x < W; x += 128) { const bg = ctx.createLinearGradient(x, 0, x + 26, 0); bg.addColorStop(0, '#1b1e23'); bg.addColorStop(.45, '#6f767f'); bg.addColorStop(1, '#16181c'); ctx.fillStyle = bg; ctx.fillRect(x, 0, 26, H); }
+  for (const y of [120, H - 150]) { ctx.fillStyle = '#2a2e35'; ctx.fillRect(0, y, W, 26); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(0, y, W, 4); } ctx.restore();
+  const e = EASE.back(clamp((lt - .15) / .5)); if (e <= 0) return; ctx.save(); ctx.translate(960, 520); ctx.scale(.85 + .15 * e, .85 + .15 * e); ctx.globalAlpha *= clamp((lt - .15) / .3);
+  const cw = 1220, ch = 600, x0 = -cw / 2, y0 = -ch / 2; ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 60; ctx.shadowOffsetY = 24; ctx.fillStyle = '#2b2f35'; ctx.fillRect(x0, y0, cw, ch); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  steelPlate(ctx, x0, y0, cw, ch, '#353a42'); hazard(ctx, x0 + 12, y0 + 12, cw - 24, 34); hazard(ctx, x0 + 12, y0 + ch - 46, cw - 24, 34); rivets(ctx, x0, y0 + 30, cw, ch - 60, 150);
+  ctx.save(); ctx.translate(0, -150); ctx.scale(.8, .8); padlock(ctx, lt); ctx.restore();
+  const head = String(o.text || o.kicker || '').toUpperCase(), sub = o.text ? String(o.kicker || '').toUpperCase() : '';
+  const words = head.split(' '); let lines = [head]; if (head.length > 22) { const mid = Math.ceil(words.length / 2); lines = [words.slice(0, mid).join(' '), words.slice(mid).join(' ')]; }
+  const sz = Math.min(...lines.map(l => fitText(ctx, l, cw - 180, lines.length > 1 ? 96 : 130, 'Anton', 400)));
+  lines.forEach((l, i) => { const y = 20 + (i - (lines.length - 1) / 2) * sz * 1.08; text(ctx, l, 4, y + 5, sz, 'rgba(0,0,0,.6)', null, 0, 'Anton', 400); text(ctx, l, 0, y, sz, '#eef0f2', null, 0, 'Anton', 400); });
+  if (sub) stamp(ctx, sub, 0, 20 + (lines.length > 1 ? sz * 1.08 : sz * .55) + 70, 50, '#e0453a', -.05, clamp((lt - .55) / .2));
+  ctx.restore();
+}
 function popIn(lt) { return lt < 0 ? 0 : EASE.back(clamp(lt / .28)); }
 function shadowText(ctx, str, x, y, size, fill, font = 'Poppins', weight = 700, align = 'center', sw) {
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = size * .18; ctx.shadowOffsetY = size * .06;
@@ -33,14 +71,14 @@ const OV = {
     const pe = EASE.out(clamp(lt / d)); const v = (o.from || 0) + ((o.to || 0) - (o.from || 0)) * (o.ease === 'linear' ? clamp(lt / d) : pe);
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
     if (o.label) shadowText(ctx, String(o.label).toUpperCase(), 0, -62, 46, '#ffffff');
-    shadowText(ctx, fmt(o.round === false ? v : Math.round(v * Math.pow(10, o.decimals || 0)) / Math.pow(10, o.decimals || 0), o), 0, 22, o.size || 112, o.col || YEL);
+    shadowText(ctx, fmt(o.round === false ? v : Math.round(v * Math.pow(10, o.decimals || 0)) / Math.pow(10, o.decimals || 0), o), 0, 22, o.size || 112, o.col || ACC(), HFONT(), HFONT() === 'Anton' ? 400 : 700);
     ctx.restore();
   },
   big(ctx, o, lt) { // a big word or number in the middle
     const [x, y] = POS[o.pos || 'center'] || POS.center; const k = popIn(lt); if (k <= 0) return;
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.rotate((o.tilt || 0) * k);
-    const sz = fitText(ctx, o.text, o.maxW || 1500, o.size || 150, o.font || 'Poppins', 700);
-    shadowText(ctx, o.text, 0, 0, sz, o.col || YEL, o.font || 'Poppins');
+    const bf = o.font || HFONT(), bw = bf === 'Anton' ? 400 : 700; const sz = fitText(ctx, o.text, o.maxW || 1500, o.size || 150, bf, bw);
+    shadowText(ctx, o.text, 0, 0, sz, o.col || ACC(), bf, bw);
     if (o.sub) shadowText(ctx, o.sub, 0, sz * .62, sz * .34, '#ffffff');
     ctx.restore();
   },
@@ -49,6 +87,7 @@ const OV = {
     if (!TB) { TB = makeCanvas(W / 4, H / 4); }
     const tb = TB.getContext('2d'); tb.filter = 'blur(6px) brightness(.62) saturate(1.2)'; tb.drawImage(ctx.canvas, 0, 0, W / 4, H / 4); tb.filter = 'none';
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = k; ctx.drawImage(TB, 0, 0, W, H);
+    if (TH() && TH().title === 'prison') { prisonTitle(ctx, o, lt, k); ctx.restore(); return; }
     for (let i = 0; i < 26; i++) { const r = ((i * 7919) % 997) / 997, q = ((i * 104729) % 991) / 991; circle(ctx, r * W, (q * H - lt * 18 * (1 + r)) % H + (q * H - lt * 18 * (1 + r) < 0 ? H : 0), 1.5 + r * 2.5); ctx.fillStyle = `rgba(255,220,160,${.25 + q * .4})`; ctx.fill(); }
     const e = EASE.back(clamp(lt / .5)), s2 = .9 + .1 * e; ctx.translate(960, 500); ctx.scale(s2, s2);
     const cw = 1080, ch = 640; rrect(ctx, -cw / 2, -ch / 2, cw, ch, 34); ctx.fillStyle = 'rgba(28,22,30,.92)'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#d9a94a'; ctx.stroke();
@@ -66,12 +105,18 @@ const OV = {
   label(ctx, o, lt, sc, p) { // a tag pointing at an actor or a spot: { text, target | x,y }
     const k = popIn(lt); if (k <= 0) return; let x = o.x != null ? o.x * W : 960, y = o.y != null ? o.y * H : 300;
     if (o.target && p) { const a = p.screenOf(o.target); if (a) { x = clamp(a.x, 200, W - 200); y = clamp(a.headTop - 70, 70, H - 300); } }
+    if (TH() && TH().title === 'prison') { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.rotate(-.02); ctx.font = '400 46px Anton'; const w = ctx.measureText(o.text).width + 60;
+      ctx.fillStyle = o.col || ACC(); ctx.fillRect(-w / 2, -40, w, 70); ctx.lineWidth = 4; ctx.strokeStyle = '#16161a'; ctx.strokeRect(-w / 2, -40, w, 70); pathPts(ctx, [[-16, 30], [16, 30], [0, 50]]); ctx.fillStyle = o.col || ACC(); ctx.fill();
+      text(ctx, o.text, 0, -4, 46, '#16161a', null, 0, 'Anton', 400); ctx.restore(); return; }
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.font = '700 44px Poppins'; const w = ctx.measureText(o.text).width + 50;
     rrect(ctx, -w / 2, -38, w, 66, 16); ctx.fillStyle = o.col || '#ffffff'; ctx.fill(); pathPts(ctx, [[-16, 26], [16, 26], [0, 46]]); ctx.fill();
     text(ctx, o.text, 0, -4, 44, o.textCol || '#151517', null, 0, 'Poppins', 700); ctx.restore();
   },
   date(ctx, o, lt, sc) { // "DAY 3" / "YEAR 2050" stamp, top left
-    const k = popIn(lt); if (k <= 0) return; ctx.save(); ctx.translate(90 + (1 - k) * -200, sc && sc.chapter ? 150 : 100); ctx.font = '700 54px Poppins'; const w = ctx.measureText(o.text).width + 60;
+    const k = popIn(lt); if (k <= 0) return;
+    if (TH() && TH().title === 'prison') { ctx.save(); ctx.translate(90 + (1 - k) * -260, sc && sc.chapter ? 160 : 110); ctx.font = '400 60px Anton'; const w = ctx.measureText(o.text).width + 90;
+      steelPlate(ctx, 0, -52, w, 104, '#2b2f35'); ctx.fillStyle = o.col || ACC(); ctx.fillRect(10, -42, 16, 84); text(ctx, o.text, 48, 4, 60, '#eef0f2', null, 0, 'Anton', 400, 'left'); ctx.restore(); return; }
+    ctx.save(); ctx.translate(90 + (1 - k) * -200, sc && sc.chapter ? 150 : 100); ctx.font = '700 54px Poppins'; const w = ctx.measureText(o.text).width + 60;
     rrect(ctx, 0, -44, w, 88, 14); ctx.fillStyle = 'rgba(10,10,16,.7)'; ctx.fill(); rrect(ctx, 0, -44, 14, 88, [14, 0, 0, 14]); ctx.fillStyle = o.col || YEL; ctx.fill();
     text(ctx, o.text, 37, 2, 54, '#fff', null, 0, 'Poppins', 700, 'left'); ctx.restore();
   },
@@ -95,10 +140,17 @@ const OV = {
   },
   list(ctx, o, lt, sc) { // items appear one by one: { items: [..], gap: s }
     const items = o.items || []; const gap = o.gap || Math.max(.5, (sc.dur - (o.at || 0) - .5) / Math.max(1, items.length)); const x0 = o.x != null ? o.x * W : 1180;
-    items.forEach((it, i) => { const k = popIn(lt - i * gap); if (k <= 0) return; ctx.save(); ctx.translate(x0, 300 + i * 110); ctx.scale(k, k); circle(ctx, 0, 0, 30); ctx.fillStyle = o.col || GRN; ctx.fill(); text(ctx, o.icon || '✓', 0, 2, 38, '#fff', null, 0, 'Poppins', 700); shadowText(ctx, it, 56, 0, 52, '#fff', 'Poppins', 700, 'left'); ctx.restore(); });
+    const pr = TH() && TH().title === 'prison';
+    items.forEach((it, i) => { const k = popIn(lt - i * gap); if (k <= 0) return; ctx.save(); ctx.translate(x0, 300 + i * 110); ctx.scale(k, k);
+      if (pr) { ctx.fillStyle = o.col || ACC(); ctx.fillRect(-32, -32, 64, 64); ctx.lineWidth = 4; ctx.strokeStyle = '#16161a'; ctx.strokeRect(-32, -32, 64, 64); text(ctx, String(i + 1), 0, 3, 46, '#16161a', null, 0, 'Anton', 400); shadowText(ctx, String(it).replace(/^\d+\.\s*/, ''), 60, 0, 54, '#fff', 'Anton', 400, 'left'); ctx.restore(); return; }
+      circle(ctx, 0, 0, 30); ctx.fillStyle = o.col || GRN; ctx.fill(); text(ctx, o.icon || '✓', 0, 2, 38, '#fff', null, 0, 'Poppins', 700); shadowText(ctx, it, 56, 0, 52, '#fff', 'Poppins', 700, 'left'); ctx.restore(); });
   },
   compare(ctx, o, lt) { // two columns: { left:{label,value}, right:{label,value} }
-    const k = popIn(lt); if (k <= 0) return; ctx.save(); ctx.globalAlpha = k;
+    const k = popIn(lt); if (k <= 0) return;
+    if (TH() && TH().title === 'prison') { ctx.save(); ctx.globalAlpha = k;
+      for (const [side, d, col] of [[-1, o.left || {}, o.colL || '#d9dde2'], [1, o.right || {}, o.colR || RED]]) { const x = 960 + side * 400; steelPlate(ctx, x - 300, 90, 600, 230, '#2b2f35'); text(ctx, String(d.label || '').toUpperCase(), x, 140, 42, ACC(), null, 0, 'Anton', 400); shadowText(ctx, String(d.value || ''), x, 240, 110, col, 'Anton', 400); }
+      circle(ctx, 960, 205, 56); ctx.fillStyle = '#16161a'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = ACC(); ctx.stroke(); text(ctx, 'VS', 960, 209, 54, ACC(), null, 0, 'Anton', 400); ctx.restore(); return; }
+    ctx.save(); ctx.globalAlpha = k;
     for (const [side, d, col] of [[-1, o.left || {}, o.colL || '#5aa9ff'], [1, o.right || {}, o.colR || RED]]) { const x = 960 + side * 430; shadowText(ctx, String(d.label || '').toUpperCase(), x, 150, 44, '#fff'); shadowText(ctx, String(d.value || ''), x, 245, 96, col); }
     shadowText(ctx, 'VS', 960, 200, 70, YEL); ctx.restore();
   },
@@ -165,7 +217,13 @@ const OV = {
       ctx.restore();
     }
   },
-  quote(ctx, o, lt) { const k = clamp(lt / .4); if (k <= 0) return; ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = 'rgba(10,10,16,.6)'; rrect(ctx, 260, 330, 1400, 300, 30); ctx.fill(); const sz = fitText(ctx, '"' + o.text + '"', 1260, 62, 'Poppins', 700); shadowText(ctx, '"' + o.text + '"', 960, 450, sz, '#fff'); if (o.by) shadowText(ctx, '- ' + o.by, 960, 560, 40, YEL); ctx.restore(); },
+  quote(ctx, o, lt) { const k = clamp(lt / .4); if (k <= 0) return;
+    if (TH() && TH().title === 'prison') { const e = EASE.back(clamp(lt / .45)); ctx.save(); ctx.translate(960, 235); ctx.rotate(-.025); ctx.scale(e, e); const w = 1150, h = 250;   // a note scrawled on a torn page, taped to the wall
+      ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 14; ctx.beginPath(); ctx.moveTo(-w / 2, -h / 2); for (let x = -w / 2; x <= w / 2; x += 40) ctx.lineTo(x, -h / 2 + ((x * 13) % 7)); ctx.lineTo(w / 2, h / 2); for (let x = w / 2; x >= -w / 2; x -= 40) ctx.lineTo(x, h / 2 - ((x * 7) % 9)); ctx.closePath(); ctx.fillStyle = '#e9e2cf'; ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = 'rgba(80,110,160,.25)'; ctx.lineWidth = 2; for (let y = -h / 2 + 60; y < h / 2 - 20; y += 48) { ctx.beginPath(); ctx.moveTo(-w / 2 + 20, y); ctx.lineTo(w / 2 - 20, y); ctx.stroke(); }
+      for (const x of [-w / 2 + 70, w / 2 - 70]) { ctx.save(); ctx.translate(x, -h / 2); ctx.rotate(x < 0 ? -.5 : .5); ctx.fillStyle = 'rgba(230,220,180,.75)'; ctx.fillRect(-70, -20, 140, 40); ctx.restore(); }
+      const q = '"' + o.text + '"'; const sz = fitText(ctx, q, w - 140, 66, 'Anton', 400); text(ctx, q, 0, o.by ? -24 : -4, sz, '#1e1c1a', null, 0, 'Anton', 400); if (o.by) text(ctx, '- ' + o.by, 0, 70, 36, '#b3261e', null, 0, 'Anton', 400); ctx.restore(); return; }
+    ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = 'rgba(10,10,16,.6)'; rrect(ctx, 260, 330, 1400, 300, 30); ctx.fill(); const sz = fitText(ctx, '"' + o.text + '"', 1260, 62, 'Poppins', 700); shadowText(ctx, '"' + o.text + '"', 960, 450, sz, '#fff'); if (o.by) shadowText(ctx, '- ' + o.by, 960, 560, 40, YEL); ctx.restore(); },
 };
 const ICON = {
   check: c => { circle(c, 0, 0, 70); fillStroke(c, GRN, 8, '#101014'); strokeLine(c, [[-32, 0], [-8, 26], [36, -26]], 18, '#fff'); },
