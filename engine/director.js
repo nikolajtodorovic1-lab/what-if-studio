@@ -84,14 +84,18 @@ function autoBeds(sc, tracks) {
     if (tr.a.x == null) tr.a.x = num(bed.x, .5);
   });
 }
-// a sitting actor always sits on something: the seat near them, or a chair / bench / office chair made for them.
+// a sitting actor sits on the seat near them, or on a chair / bench / office chair made for them, or on the ground.
 // The seat sits under the thighs (legs point the way the actor faces) and is drawn behind the actor.
-const SEAT_REACH = { chair: .1, office_chair: .1, stool: .1, bench: .3, couch: .45, bed: .4, hospital_bed: .4, car: .3, log: .3, plane_seat: .12 };
+// Wild and nature places (survival stories) sit on the ground by default; `sit=ground|seat` on the location line
+// sets it for a shot, `seat=ground` / `seat=log` on an actor sets it for one person.
+const SEAT_REACH = { chair: .1, office_chair: .1, stool: .1, bench: .3, couch: .45, bed: .4, hospital_bed: .4, car: .3, log: .14, plane_seat: .12 };
 const OUTDOOR = new Set(['park', 'street', 'city', 'suburb', 'beach', 'forest', 'mountain', 'desert', 'farm', 'snow']);
 const DESKY = new Set(['office', 'lab', 'tv_studio', 'bank', 'courtroom']);
+const SIT_GROUND = new Set([...WILD, 'canopy', 'hilltop', 'forest', 'beach', 'desert', 'mountain', 'snow', 'volcano', 'mars']);
 function autoSeats(sc, tracks) {
   tracks.forEach(tr => {
     const base = tr.acts[0].do || 'idle'; if (!A.SEATED.has(base) || base === 'drive' || tr.a.y != null || tr.a.seat === false) return;
+    if (tr.a.seat === 'ground') { tr.ground = true; return; }
     const x = num(tr.a.x, .5), fdir = tr.a.dir || 1, k = tr.s / (BASE_H * (1 - tr.z * .38)), off = fdir * .045 * tr.s / W;
     let seat = sc.props.find(p => SEAT_REACH[p.type] != null && Math.abs(num(p.x, .5) - x) < SEAT_REACH[p.type] && Math.abs(num(p.z, 0) - tr.z) < .25);
     if (seat) {
@@ -99,6 +103,7 @@ function autoSeats(sc, tracks) {
       if (num(seat.z, 0) <= tr.z) seat.z = tr.z + .02;
       return;
     }
+    if (!tr.a.seat && (sc.sit === 'ground' || (sc.sit !== 'seat' && SIT_GROUND.has(sc.location)))) { tr.ground = true; return; }
     const type = tr.a.seat || (sc.location === 'crash_site' ? 'plane_seat' : WILD.has(sc.location) ? 'log' : OUTDOOR.has(sc.location) ? 'bench' : DESKY.has(sc.location) ? 'office_chair' : 'chair');
     sc.props.push({ type, x: x + off, z: tr.z + .02, dir: fdir, scale: k, auto: true });
   });
@@ -172,10 +177,15 @@ function applyCam(ctx, cam, depth = 1) {
   const zl = 1 + (cam.zoom - 1) * depth; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.translate(W / 2, H / 2); ctx.rotate((cam.rot || 0) * depth); ctx.scale(zl, zl); ctx.translate(-(W / 2 + (cam.x - W / 2) * depth), -(H / 2 + (cam.y - H / 2) * depth));
 }
 // ---------- drawing ----------
+// a sitter with no seat sits on the ground: hips down to the floor, knees up, feet flat in front
+function onGround(tr, act, pose) {
+  if (!tr.ground || !A.SEATED.has(act) || act === 'drive') return pose;
+  return Object.assign({}, pose, { lL: [2.1, -1.38], lR: [1.95, -1.04], legMode: 'dir', dy: (pose.dy || 0) + .145 });
+}
 function drawActor(ctx, p, tr, t) {
   const sc = p.scene, st = stateAt(tr, t, sc);
-  let pose = A.resolve(poseOf(st.act, st.since + tr.seed * .01, st.dir), st.dir);
-  if (st.prevAct && st.since < .28) { const pp = A.resolve(poseOf(st.prevAct, t + tr.seed * .01, st.dir), st.dir); pose = A.blend(pp, pose, EASE.inOut(st.since / .28)); }
+  let pose = onGround(tr, st.act, A.resolve(poseOf(st.act, st.since + tr.seed * .01, st.dir), st.dir));
+  if (st.prevAct && st.since < .28) { const pp = onGround(tr, st.prevAct, A.resolve(poseOf(st.prevAct, t + tr.seed * .01, st.dir), st.dir)); pose = A.blend(pp, pose, EASE.inOut(st.since / .28)); }
   const raw = (A.A[st.act] || A.A.idle)(st.since, { dir: st.dir });
   const face = Object.assign({}, raw.face && !st.expr ? raw.face : {}, st.expr ? { expr: st.expr } : {}, (raw.face && st.expr && raw.face.look) ? { look: raw.face.look } : {});
   if (!face.expr && raw.face && raw.face.expr && !st.expr) face.expr = raw.face.expr;

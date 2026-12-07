@@ -106,7 +106,7 @@ options with the video time to skip to and a countdown bar (best over two `inset
 says KEEP WATCHING unless `keep=false`. `ending "text" kind=best|good|okay|bad n= of= back=m:ss [backText=]` ends a
 branch with THE END, "ENDING n OF m" and a jump-back button. Start each branch with `## Title | PATH A`. Overlay positions: `top top_left top_right center left right bottom`.
 Layout is automatic when you give no x: 1 person centre (left if a side overlay is up), 2 people facing each other,
-props on the free side, beds under lying people (a `leaf_bed` in the wild), a desk in front of the person sitting at it, camera varied shot to shot.
+props on the free side, beds under lying people (a `leaf_bed` in the wild), sitters on a seat (or on the ground in the wild), a desk in front of the person sitting at it, camera varied shot to shot.
 
 ## Catalog (`.\wis.cmd catalog` prints the live list)
 - **Locations (44):** void, studio, bedroom, living_room, kitchen, office, classroom, library, hospital, lab, street, city, suburb, park, forest, beach, desert, mountain, snow, space, mars, underwater, gym, restaurant, supermarket, courtroom, prison, stage, tv_studio, bank, airplane, car, bathroom, farm, hallway, volcano, cave, jungle, river, crash_site, hut, canopy, hilltop, map. `void col=#hex` = plain gradient for number/graph shots.
@@ -129,8 +129,12 @@ props on the free side, beds under lying people (a `leaf_bed` in the wild), a de
 - Screens are content: show what's on the phone, laptop or TV with an inset (a call, a chat, a search, the news),
   not just a person holding a device. Facts get an `inset card` or a counter, not just narration.
 - Public places (restaurant, street, park, supermarket, office, classroom, city) get `extras=4..8`.
-- Sitting needs nothing: a chair/stool/bench/office chair is added under every sitter and a desk + laptop under
-  typists. In the wild (`jungle river hut cave`) sitters get a `log`, lying people a `leaf_bed`; at `crash_site` a `plane_seat`. Give `seat=couch` etc. only to pick the seat.
+- Sitting fits the place. Indoors and in town, every sitter gets a chair/stool/bench/office chair under them and
+  typists a desk + laptop. In wild and nature places (`jungle river hut cave crash_site canopy hilltop forest beach
+  desert mountain snow volcano mars`) people sit **on the ground** (knees up, no seat): a survival story has no chairs.
+  Lying people there get a `leaf_bed`. A seat prop placed next to the sitter (`log .4`, `plane_seat .5`) is always used.
+  Override per shot with `sit=ground` / `sit=seat` on the location (`@ beach sit=seat` = bench), per person with
+  `seat=ground`, `seat=log`, `seat=couch` …, or `seat=false` for nothing at all.
 - Vary the frame every shot: wide → medium → close-up → insert (screen inset) → number shot.
 - Hook (first 10 s): the premise + the wildest number on screen, camera pushing in. No title card before it.
 - Show, don't decorate: the action on screen is what the sentence says (eats → `eat`, can't sleep → `lie` + `zzz`).
