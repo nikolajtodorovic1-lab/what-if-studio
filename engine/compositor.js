@@ -58,9 +58,9 @@ function film(ctx, frame) {
 }
 // ---------- HUD: the chapter you are in, as a small pill top left (not over its own title card) ----------
 function hud(ctx, sc, t) {
-  if (!STORY.config.hud || !sc.chapter || sc.hud === false || (sc.overlays || []).some(o => o.device === 'half')) return;
+  if (!STORY.config.hud || !sc.chapter || sc.hud === false || (sc.overlays || []).some(o => o.device === 'half' || o.type === 'ending')) return;
   const card = (sc.overlays || []).find(o => o.type === 'title' && o.until != null); const k = card ? clamp((t - card.until + .1) / .4) : 1; if (k <= 0) return;
-  const label = String(sc.chapter.title).toUpperCase(), kick = `CHAPTER ${sc.chapter.n}`;
+  const label = String(sc.chapter.title).toUpperCase(), kick = sc.chapter.kick || `CHAPTER ${sc.chapter.n}`;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = k * .95;
   ctx.font = '700 26px Poppins'; const w1 = ctx.measureText(kick).width; ctx.font = '700 19px Poppins'; const w2 = ctx.measureText(label).width + label.length * 2; const w = w1 + w2 + 110;
   rrect(ctx, 52, 44, w, 64, 32); ctx.fillStyle = 'rgba(14,22,40,.82)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(170,215,255,.55)'; ctx.stroke();

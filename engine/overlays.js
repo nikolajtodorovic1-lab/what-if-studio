@@ -118,6 +118,53 @@ const OV = {
   },
   cross_out(ctx, o, lt) { const p = EASE.out(clamp(lt / .3)); if (p <= 0) return; const r = o.r || 300, x = (o.x != null ? o.x : .5) * W, y = (o.y != null ? o.y : .45) * H; ctx.save(); strokeLine(ctx, [[x - r, y - r * .6], [x - r + 2 * r * p, y - r * .6 + 1.2 * r * p]], 30, RED); if (p > .5) strokeLine(ctx, [[x + r, y - r * .6], [x + r - 2 * r * (p - .5) * 2, y - r * .6 + 1.2 * r * (p - .5) * 2]], 30, RED); ctx.restore(); },
   flash_text(ctx, o, lt) { const k = popIn(lt); if (k <= 0) return; ctx.save(); ctx.translate(960, 540); ctx.rotate(-.06); ctx.scale(k, k); const sz = fitText(ctx, o.text, 1600, o.size || 200, 'Anton', 400); shadowText(ctx, String(o.text).toUpperCase(), 0, 0, sz, o.col || YEL, 'Anton', 400); ctx.restore(); },
+  // an interactive-story choice: { a, ta, b, tb, n, title }: two options, each with the video time to jump to.
+  // Sits over two `inset half` screens; keeps the bottom free for captions. A countdown bar runs along the top.
+  choice(ctx, o, lt, sc) {
+    const k = popIn(lt); if (k <= 0) return;
+    const d = Math.max(1, (sc.dur || 8) - (o.at || 0) - .2), left = clamp(1 - lt / d);
+    ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0, 0, W, 16); ctx.fillStyle = left < .25 ? RED : YEL; ctx.fillRect(0, 0, W * left, 16); ctx.restore();
+    ctx.save(); ctx.translate(960, 112); ctx.scale(k, k);
+    const hdr = String(o.title || 'WHAT DO YOU DO?').toUpperCase(); ctx.font = '400 80px Anton'; const hw = Math.min(1240, ctx.measureText(hdr).width + 130);
+    rrect(ctx, -hw / 2, -56, hw, 112, 56); ctx.fillStyle = 'rgba(12,14,26,.9)'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = YEL; ctx.stroke();
+    if (o.n != null) { const kk = `CHOICE ${o.n}`; ctx.font = '700 28px Poppins'; const kw = ctx.measureText(kk).width + 40; rrect(ctx, -kw / 2, -78, kw, 42, 21); ctx.fillStyle = YEL; ctx.fill(); text(ctx, kk, 0, -56, 28, '#1a1408', null, 0, 'Poppins', 700); }
+    text(ctx, hdr, 0, 8, fitText(ctx, hdr, hw - 90, 72, 'Anton', 400), '#fff', null, 0, 'Anton', 400);
+    ctx.restore();
+    const kb = popIn(lt - .25); if (kb > 0) { ctx.save(); ctx.translate(960, 470); ctx.scale(kb * (1 + Math.sin(lt * 5) * .04), kb * (1 + Math.sin(lt * 5) * .04)); circle(ctx, 0, 0, 70); ctx.fillStyle = '#12142a'; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.stroke(); text(ctx, 'OR', 0, 4, 60, YEL, null, 0, 'Anton', 400); ctx.restore(); }
+    [['A', o.a, o.ta, '#3b82f6', 490], ['B', o.b, o.tb, '#f08a24', 1430]].forEach(([L, label, time, col, cx], i) => {
+      const kk = popIn(lt - .45 - i * .2); if (kk <= 0) return;
+      ctx.save(); ctx.translate(cx, 790); ctx.scale(kk, kk);
+      rrect(ctx, -420, -92, 840, 184, 30); ctx.fillStyle = 'rgba(12,14,26,.92)'; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = col; ctx.stroke();
+      circle(ctx, -338, -30, 50); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.stroke(); text(ctx, L, -338, -26, 62, '#fff', null, 0, 'Anton', 400);
+      const lab = String(label || '').toUpperCase(); text(ctx, lab, -266, -34, fitText(ctx, lab, 650, 50, 'Poppins', 700), '#fff', null, 0, 'Poppins', 700, 'left');
+      const keep = i === 0 && o.keep !== false, jt = keep ? 'KEEP WATCHING' : 'SKIP TO ' + (time || '?:??'); ctx.font = '700 40px Poppins'; const pw = ctx.measureText(jt).width + 96, px = -pw / 2 + 40;
+      const glow = .5 + .5 * Math.sin(lt * 4 + i); rrect(ctx, px, 14, pw, 62, 31); ctx.fillStyle = YEL; ctx.shadowColor = `rgba(255,210,63,${.4 + glow * .5})`; ctx.shadowBlur = 24; ctx.fill(); ctx.shadowBlur = 0;
+      pathPts(ctx, [[px + 26, 29], [px + 54, 45], [px + 26, 61]]); ctx.fillStyle = '#1a1408'; ctx.fill();
+      text(ctx, jt, px + 66, 46, 40, '#1a1408', null, 0, 'Poppins', 700, 'left');
+      ctx.restore();
+    });
+  },
+  // the end of a branch: { text, kind: best|good|okay|bad, n, of, back: '2:14', backText }
+  ending(ctx, o, lt) {
+    const a = clamp(lt / .6); if (a <= 0) return;
+    ctx.save(); ctx.globalAlpha = a * .62; ctx.fillStyle = '#05060c'; ctx.fillRect(0, 0, W, H); ctx.restore();
+    const kind = o.kind || 'bad', col = { best: YEL, good: GRN, okay: '#5ab8ff', bad: RED }[kind] || RED;
+    const k = EASE.back(clamp(lt / .5)); ctx.save(); ctx.translate(960, 270); ctx.scale(k, k); shadowText(ctx, 'THE END', 0, 0, 180, '#fff', 'Anton', 400); ctx.restore();
+    const k2 = popIn(lt - .35); if (k2 > 0) { ctx.save(); ctx.translate(960, 430); ctx.scale(k2, k2); const s = String(o.text || '').toUpperCase(); shadowText(ctx, s, 0, 0, fitText(ctx, s, 1500, 84, 'Anton', 400), col, 'Anton', 400); ctx.restore(); }
+    const k3 = popIn(lt - .6); if (k3 > 0) {
+      ctx.save(); ctx.translate(960, 545); ctx.scale(k3, k3); const tag = `ENDING ${o.n || '?'} OF ${o.of || '?'}  ·  ${kind.toUpperCase()} ENDING`;
+      ctx.font = '700 38px Poppins'; const tw = ctx.measureText(tag).width + 70; rrect(ctx, -tw / 2, -36, tw, 72, 36); ctx.fillStyle = 'rgba(12,14,26,.9)'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = col; ctx.stroke();
+      text(ctx, tag, 0, 2, 38, col, null, 0, 'Poppins', 700);
+      if (kind === 'best' || kind === 'good') for (let i = -1; i <= 1; i++) star5(ctx, i * 80, -435, 34, Math.sin(lt * 2 + i) * .2, kind === 'best' ? YEL : '#d9dde2', 4);
+      ctx.restore();
+    }
+    const k4 = popIn(lt - .9); if (k4 > 0 && o.back) {
+      ctx.save(); ctx.translate(960, 690); ctx.scale(k4, k4); const s = (o.backText || 'TRY ANOTHER PATH:') + '  JUMP TO ' + o.back;
+      ctx.font = '700 40px Poppins'; const pw = ctx.measureText(s).width + 100; rrect(ctx, -pw / 2, -36, pw, 72, 36); ctx.fillStyle = YEL; ctx.shadowColor = 'rgba(255,210,63,.7)'; ctx.shadowBlur = 26; ctx.fill(); ctx.shadowBlur = 0;
+      pathPts(ctx, [[-pw / 2 + 30, -16], [-pw / 2 + 58, 0], [-pw / 2 + 30, 16]]); ctx.fillStyle = '#1a1408'; ctx.fill(); text(ctx, s, 22, 2, 40, '#1a1408', null, 0, 'Poppins', 700);
+      ctx.restore();
+    }
+  },
   quote(ctx, o, lt) { const k = clamp(lt / .4); if (k <= 0) return; ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = 'rgba(10,10,16,.6)'; rrect(ctx, 260, 330, 1400, 300, 30); ctx.fill(); const sz = fitText(ctx, '"' + o.text + '"', 1260, 62, 'Poppins', 700); shadowText(ctx, '"' + o.text + '"', 960, 450, sz, '#fff'); if (o.by) shadowText(ctx, '- ' + o.by, 960, 560, 40, YEL); ctx.restore(); },
 };
 const ICON = {

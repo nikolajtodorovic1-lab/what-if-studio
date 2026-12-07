@@ -72,20 +72,21 @@ function prepare(scene, story) {
   return p;
 }
 // a lying actor gets a bed under them (hospital bed in a hospital) unless the scene already has one near them
-const BED_TOP = { bed: .06, hospital_bed: .15 };
+const BED_TOP = { bed: .06, hospital_bed: .15, leaf_bed: .03 };
+const WILD = new Set(['jungle', 'river', 'crash_site', 'hut', 'cave']);
 function autoBeds(sc, tracks) {
   sc.props = sc.props || [];
   tracks.forEach(tr => {
     const base = tr.acts[0].do || 'idle'; if (!A.LYING.has(base) || tr.a.y != null || tr.a.bed === false) return;
     let bed = sc.props.find(p => BED_TOP[p.type] != null && Math.abs(num(p.x, .5) - num(tr.a.x, .5)) < .2);
-    if (!bed) { bed = { type: sc.location === 'hospital' ? 'hospital_bed' : 'bed', x: num(tr.a.x, .5), z: tr.z + .01, auto: true }; sc.props.push(bed); }
+    if (!bed) { bed = { type: sc.location === 'hospital' ? 'hospital_bed' : WILD.has(sc.location) ? 'leaf_bed' : 'bed', x: num(tr.a.x, .5), z: tr.z + .01, auto: true }; sc.props.push(bed); }
     if (tr.a.lieH == null) tr.a.lieH = BED_TOP[bed.type];
     if (tr.a.x == null) tr.a.x = num(bed.x, .5);
   });
 }
 // a sitting actor always sits on something: the seat near them, or a chair / bench / office chair made for them.
 // The seat sits under the thighs (legs point the way the actor faces) and is drawn behind the actor.
-const SEAT_REACH = { chair: .1, office_chair: .1, stool: .1, bench: .3, couch: .45, bed: .4, hospital_bed: .4, car: .3 };
+const SEAT_REACH = { chair: .1, office_chair: .1, stool: .1, bench: .3, couch: .45, bed: .4, hospital_bed: .4, car: .3, log: .3, plane_seat: .12 };
 const OUTDOOR = new Set(['park', 'street', 'city', 'suburb', 'beach', 'forest', 'mountain', 'desert', 'farm', 'snow']);
 const DESKY = new Set(['office', 'lab', 'tv_studio', 'bank', 'courtroom']);
 function autoSeats(sc, tracks) {
@@ -94,11 +95,11 @@ function autoSeats(sc, tracks) {
     const x = num(tr.a.x, .5), fdir = tr.a.dir || 1, k = tr.s / (BASE_H * (1 - tr.z * .38)), off = fdir * .045 * tr.s / W;
     let seat = sc.props.find(p => SEAT_REACH[p.type] != null && Math.abs(num(p.x, .5) - x) < SEAT_REACH[p.type] && Math.abs(num(p.z, 0) - tr.z) < .25);
     if (seat) {
-      if (['chair', 'office_chair', 'stool'].includes(seat.type)) { tr.a.x = num(seat.x, .5) - off; if (seat.dir == null) seat.dir = fdir; }
+      if (['chair', 'office_chair', 'stool', 'plane_seat'].includes(seat.type)) { tr.a.x = num(seat.x, .5) - off; if (seat.dir == null) seat.dir = fdir; }
       if (num(seat.z, 0) <= tr.z) seat.z = tr.z + .02;
       return;
     }
-    const type = tr.a.seat || (OUTDOOR.has(sc.location) ? 'bench' : DESKY.has(sc.location) ? 'office_chair' : 'chair');
+    const type = tr.a.seat || (sc.location === 'crash_site' ? 'plane_seat' : WILD.has(sc.location) ? 'log' : OUTDOOR.has(sc.location) ? 'bench' : DESKY.has(sc.location) ? 'office_chair' : 'chair');
     sc.props.push({ type, x: x + off, z: tr.z + .02, dir: fdir, scale: k, auto: true });
   });
 }

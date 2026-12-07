@@ -184,6 +184,12 @@ def parse_overlay(tk):
         if len(strs) >= 4: o['left'] = {'label': strs[0], 'value': strs[1]}; o['right'] = {'label': strs[2], 'value': strs[3]}
     elif ty == 'chart':
         if strs: o['label'] = strs[0]
+    elif ty == 'choice':   # choice "Stay" "1:02" "Walk" "5:40"
+        for key, v in zip(('a', 'ta', 'b', 'tb'), strs): o[key] = v
+    elif ty == 'ending':   # ending "Rescued on day 4" kind=good n=3 of=7 back=2:14
+        if strs: o['text'] = strs[0]
+        for key in ('n', 'of'):
+            if isinstance(o.get(key), float): o[key] = int(o[key])
     elif ty == 'quote':
         if strs: o['text'] = strs[0]
         if len(strs) > 1: o['by'] = strs[1]
@@ -322,7 +328,9 @@ def run(script_path, project_dir):
         line = raw.strip()
         if not line or (line.startswith('#') and not line.startswith('##')): continue
         if line.startswith('##'):
-            chapter = line.lstrip('#').strip(); chapter_n += 1; continue
+            chapter = line.lstrip('#').strip(); chapter_n += 1
+            chapter, _, kick = chapter.partition('|'); chapter, kick = chapter.strip(), kick.strip()   # "## Title | PATH A" sets the tag
+            continue
         m = re.match(r'^(title|minutes|voice|speed|music|cast|dialogue_voice|captions|blur|watermark):\s*(.*)$', line, re.I)
         if m and cur is None:
             k, v = m.group(1).lower(), m.group(2).strip()
@@ -373,8 +381,8 @@ def run(script_path, project_dir):
             if 'camera' in sc and 'keys' in sc['camera'] and len(sc['camera']) > 1:
                 base = {k: v for k, v in sc['camera'].items() if k != 'keys'}; sc['camera'] = {'keys': [base] + sc['camera']['keys']}
             if chapter:
-                sc.setdefault('overlays', []).insert(0, {'type': 'title', 'text': chapter, 'kicker': f'Chapter {chapter_n}', 'at': 0, 'until': 2.6})
-                sc.setdefault('transition', 'fade'); cur_chapter = {'n': chapter_n, 'title': chapter}; chapter = None
+                sc.setdefault('overlays', []).insert(0, {'type': 'title', 'text': chapter, 'kicker': kick or f'Chapter {chapter_n}', 'at': 0, 'until': 2.6})
+                sc.setdefault('transition', 'fade'); cur_chapter = dict({'n': chapter_n, 'title': chapter}, **({'kick': kick.upper()} if kick else {})); chapter = None
             if cur_chapter: sc['chapter'] = cur_chapter
             story['scenes'].append(sc); cur = sc
             continue
