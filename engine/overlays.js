@@ -102,7 +102,7 @@ const OV = {
   big(ctx, o, lt) { // a big word or number in the middle
     const [x, y] = POS[o.pos || 'center'] || POS.center; const k = popIn(lt); if (k <= 0) return;
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.rotate((o.tilt || 0) * k);
-    const bf = o.font || HFONT(), bw = bf === 'Anton' ? 400 : 700; const sz = fitText(ctx, o.text, o.maxW || 1500, o.size || 150, bf, bw);
+    const bf = o.font || HFONT(), bw = bf === 'Anton' ? 400 : 700; const sz = fitText(ctx, o.text, o.maxW || (/left|right/.test(o.pos || '') ? 760 : 1500), o.size || 150, bf, bw);   // a side word never runs off the frame
     if (NEON()) glowPass(ctx, o.text, 0, 0, sz, bf, bw);
     shadowText(ctx, o.text, 0, 0, sz, o.col || ACC(), bf, bw);
     if (o.sub) shadowText(ctx, o.sub, 0, sz * .62, sz * .34, '#ffffff');
