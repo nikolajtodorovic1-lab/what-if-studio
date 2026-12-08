@@ -24,6 +24,7 @@
   "underwater",
   "gym",
   "restaurant",
+  "club",
   "supermarket",
   "courtroom",
   "prison",
@@ -390,6 +391,7 @@
   "flash_text",
   "choice",
   "ending",
+  "notify",
   "quote",
   "inset"
  ],

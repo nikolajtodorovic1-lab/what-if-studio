@@ -96,11 +96,12 @@ def resolve_time(v, scene):
     dur = scene['dur']
     m = re.match(r'^(.*?)([+-]\d+(?:\.\d+)?)$', s)
     off = 0.0
-    if m and not s.startswith('end') and m.group(1) and not re.match(r'^-?\d', s):
+    is_end = re.match(r'^end([+-]\d+(?:\.\d+)?)?$', s) is not None   # 'end', 'end-1.5' - not a word like 'ending'
+    if m and not is_end and m.group(1) and not re.match(r'^-?\d', s):
         s, off = m.group(1), float(m.group(2))
     if s.endswith('%'):
         return round(dur * float(s[:-1]) / 100 + off, 3)
-    if s.startswith('end'):
+    if is_end:
         return round(dur + (float(s[3:]) if s[3:] else 0) + off, 3)
     mw = re.match(r'^w(?:ord)?:([^#]+?)(?:#(\d+))?(\.end)?$', s)
     if mw:

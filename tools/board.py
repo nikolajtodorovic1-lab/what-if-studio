@@ -46,7 +46,7 @@ def when(tok):
     t = tok.lstrip('@')
     if not t: return 0
     if num(t) is not None: return float(t)
-    if t.endswith('%') or t.startswith('end') or t.startswith('w:') or t.startswith('seg:'): return t
+    if t.endswith('%') or re.match(r'^end([+-][\d.]+)?$', t) or t.startswith('w:') or t.startswith('seg:'): return t   # 'end' / 'end-1', but not the word 'ending'
     return 'w:' + t.lower().strip('.,!?;:"\'')
 
 
@@ -193,6 +193,10 @@ def parse_overlay(tk):
     elif ty == 'quote':
         if strs: o['text'] = strs[0]
         if len(strs) > 1: o['by'] = strs[1]
+    elif ty == 'notify':   # notify "+$100" "Lily hates you" app=BANK n=2
+        if strs: o['text'] = strs[0]
+        if len(strs) > 1: o['sub'] = strs[1]
+        if isinstance(o.get('n'), float): o['n'] = int(o['n'])
     return o
 
 

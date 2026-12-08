@@ -59,6 +59,7 @@ function film(ctx, frame) {
 // ---------- themes (set by `theme:` in the script header): cards, tags, numbers and the chapter pill match the story ----------
 const THEMES = {
   prison: { title: 'prison', accent: '#ff8c1a', font: 'Anton' },
+  neon: { title: 'neon', accent: '#ffd21f', glow: '#ff2bd6', glow2: '#2ee6ff', font: 'Poppins' },
 };
 // ---------- HUD: the chapter you are in, as a small pill top left (not over its own title card) ----------
 function hud(ctx, sc, t) {
@@ -71,6 +72,12 @@ function hud(ctx, sc, t) {
     ctx.fillStyle = 'rgba(30,33,38,.9)'; ctx.fillRect(52, 44, w, 62); ctx.lineWidth = 3; ctx.strokeStyle = '#7d848c'; ctx.strokeRect(52, 44, w, 62);
     ctx.save(); ctx.beginPath(); ctx.rect(52, 44, 22, 62); ctx.clip(); ctx.fillStyle = '#f2c230'; ctx.fillRect(52, 44, 22, 62); ctx.fillStyle = '#16161a'; for (let y = 30; y < 120; y += 22) { ctx.beginPath(); ctx.moveTo(52, y); ctx.lineTo(74, y - 14); ctx.lineTo(74, y - 3); ctx.lineTo(52, y + 11); ctx.fill(); } ctx.restore();
     text(ctx, kick, 90, 77, 30, WIS.THEME.accent, null, 0, 'Anton', 400, 'left'); text(ctx, label, 112 + w1, 78, 24, '#d9dde2', null, 0, 'Anton', 400, 'left');
+    ctx.restore(); return;
+  }
+  if (WIS.THEME && WIS.THEME.title === 'neon') {   // a dark glass pill with a glowing pink tube around it
+    ctx.font = '700 26px Poppins'; const w1 = ctx.measureText(kick).width; ctx.font = '700 20px Poppins'; const w2 = ctx.measureText(label).width; const w = w1 + w2 + 80;
+    rrect(ctx, 52, 44, w, 62, 31); ctx.fillStyle = 'rgba(18,8,32,.85)'; ctx.fill(); ctx.save(); ctx.shadowColor = WIS.THEME.glow; ctx.shadowBlur = 22; ctx.lineWidth = 4; ctx.strokeStyle = WIS.THEME.glow; ctx.stroke(); ctx.stroke(); ctx.restore();
+    text(ctx, kick, 82, 76, 26, WIS.THEME.accent, null, 0, 'Poppins', 700, 'left'); text(ctx, label, 104 + w1, 77, 20, '#ffffff', null, 0, 'Poppins', 700, 'left');
     ctx.restore(); return;
   }
   ctx.font = '700 26px Poppins'; const w1 = ctx.measureText(kick).width; ctx.font = '700 19px Poppins'; const w2 = ctx.measureText(label).width + label.length * 2; const w = w1 + w2 + 110;

@@ -56,6 +56,30 @@ function prisonTitle(ctx, o, lt, k) {
   if (sub) stamp(ctx, sub, 0, 20 + (lines.length > 1 ? sz * 1.08 : sz * .55) + 70, 50, '#e0453a', -.05, clamp((lt - .55) / .2));
   ctx.restore();
 }
+// ---------- the neon theme: dark glass, glowing pink tubes, yellow numbers (social / comedy stories) ----------
+const NEON = () => TH() && TH().title === 'neon';
+const GLOW = () => (TH() && TH().glow) || '#ff2bd6';
+const GLOW2 = () => (TH() && TH().glow2) || '#2ee6ff';
+function tube(ctx, col, lw = 6, blur = 26) { ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = blur; ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke(); ctx.stroke(); ctx.shadowBlur = 0; ctx.lineWidth = lw * .4; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke(); ctx.restore(); }
+function glowPass(ctx, str, x, y, size, font, weight, align = 'center') { ctx.save(); ctx.shadowColor = GLOW(); ctx.shadowBlur = size * .45; text(ctx, str, x, y, size, GLOW(), null, 0, font, weight, align); ctx.restore(); }
+function glass(ctx, x, y, w, h, r = 26) { rrect(ctx, x, y, w, h, r); ctx.fillStyle = 'rgba(18,8,34,.86)'; ctx.fill(); }
+// the neon title / chapter card: the tube flickers on, a glass panel, a glowing headline and a yellow tag
+function neonTitle(ctx, o, lt) {
+  ctx.fillStyle = 'rgba(12,4,26,.5)'; ctx.fillRect(0, 0, W, H);
+  const on = lt < .12 ? 0 : lt < .2 ? 1 : lt < .26 ? .2 : lt < .34 ? 1 : lt < .38 ? .4 : 1;
+  for (let i = 0; i < 30; i++) { const r = ((i * 7919) % 997) / 997, q = ((i * 104729) % 991) / 991; const yy = ((q * H - lt * 40 * (1 + r)) % H + H) % H; circle(ctx, r * W, yy, 2 + r * 3); ctx.fillStyle = i % 3 ? `rgba(255,80,220,${.25 + q * .4})` : `rgba(80,230,255,${.25 + q * .4})`; ctx.fill(); }
+  const e = EASE.back(clamp(lt / .45)); ctx.save(); ctx.translate(960, 510); ctx.scale(.88 + .12 * e, .88 + .12 * e);
+  const cw = 1240, ch = 560; glass(ctx, -cw / 2, -ch / 2, cw, ch, 44); ctx.globalAlpha *= .25 + .75 * on; rrect(ctx, -cw / 2, -ch / 2, cw, ch, 44); tube(ctx, GLOW(), 8, 40);
+  rrect(ctx, -cw / 2 + 24, -ch / 2 + 24, cw - 48, ch - 48, 30); tube(ctx, GLOW2(), 3, 16); ctx.globalAlpha = 1;
+  const head = String(o.text || o.kicker || ''), sub = o.text ? String(o.kicker || '') : '';
+  const words = head.split(' '); let lines = [head]; if (head.length > 22) { const mid = Math.ceil(words.length / 2); lines = [words.slice(0, mid).join(' '), words.slice(mid).join(' ')]; }
+  const sz = Math.min(...lines.map(l => fitText(ctx, l, cw - 180, lines.length > 1 ? 92 : 128, 'Poppins', 700)));
+  const top = sub ? -40 : 0;
+  lines.forEach((l, i) => { const y = top + (i - (lines.length - 1) / 2) * sz * 1.1; glowPass(ctx, l, 0, y, sz, 'Poppins', 700); text(ctx, l, 0, y, sz, '#ffffff', '#2a0d3a', sz * .05, 'Poppins', 700); });
+  if (sub) { const k2 = EASE.back(clamp((lt - .4) / .3)); if (k2 > 0) { ctx.save(); ctx.translate(0, top + (lines.length > 1 ? sz * 1.1 : sz * .6) + 70); ctx.scale(k2, k2); ctx.font = '700 46px Poppins'; const tw = ctx.measureText(sub.toUpperCase()).width + 70;
+    rrect(ctx, -tw / 2, -38, tw, 76, 38); ctx.fillStyle = ACC(); ctx.shadowColor = 'rgba(255,210,31,.7)'; ctx.shadowBlur = 24; ctx.fill(); ctx.shadowBlur = 0; text(ctx, sub.toUpperCase(), 0, 2, 46, '#1e1030', null, 0, 'Poppins', 700); ctx.restore(); } }
+  ctx.restore();
+}
 function popIn(lt) { return lt < 0 ? 0 : EASE.back(clamp(lt / .28)); }
 function shadowText(ctx, str, x, y, size, fill, font = 'Poppins', weight = 700, align = 'center', sw) {
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = size * .18; ctx.shadowOffsetY = size * .06;
@@ -71,6 +95,7 @@ const OV = {
     const pe = EASE.out(clamp(lt / d)); const v = (o.from || 0) + ((o.to || 0) - (o.from || 0)) * (o.ease === 'linear' ? clamp(lt / d) : pe);
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
     if (o.label) shadowText(ctx, String(o.label).toUpperCase(), 0, -62, 46, '#ffffff');
+    if (NEON()) glowPass(ctx, fmt(o.round === false ? v : Math.round(v * Math.pow(10, o.decimals || 0)) / Math.pow(10, o.decimals || 0), o), 0, 22, o.size || 112, 'Poppins', 700);
     shadowText(ctx, fmt(o.round === false ? v : Math.round(v * Math.pow(10, o.decimals || 0)) / Math.pow(10, o.decimals || 0), o), 0, 22, o.size || 112, o.col || ACC(), HFONT(), HFONT() === 'Anton' ? 400 : 700);
     ctx.restore();
   },
@@ -78,6 +103,7 @@ const OV = {
     const [x, y] = POS[o.pos || 'center'] || POS.center; const k = popIn(lt); if (k <= 0) return;
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.rotate((o.tilt || 0) * k);
     const bf = o.font || HFONT(), bw = bf === 'Anton' ? 400 : 700; const sz = fitText(ctx, o.text, o.maxW || 1500, o.size || 150, bf, bw);
+    if (NEON()) glowPass(ctx, o.text, 0, 0, sz, bf, bw);
     shadowText(ctx, o.text, 0, 0, sz, o.col || ACC(), bf, bw);
     if (o.sub) shadowText(ctx, o.sub, 0, sz * .62, sz * .34, '#ffffff');
     ctx.restore();
@@ -88,6 +114,7 @@ const OV = {
     const tb = TB.getContext('2d'); tb.filter = 'blur(6px) brightness(.62) saturate(1.2)'; tb.drawImage(ctx.canvas, 0, 0, W / 4, H / 4); tb.filter = 'none';
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = k; ctx.drawImage(TB, 0, 0, W, H);
     if (TH() && TH().title === 'prison') { prisonTitle(ctx, o, lt, k); ctx.restore(); return; }
+    if (NEON()) { neonTitle(ctx, o, lt); ctx.restore(); return; }
     for (let i = 0; i < 26; i++) { const r = ((i * 7919) % 997) / 997, q = ((i * 104729) % 991) / 991; circle(ctx, r * W, (q * H - lt * 18 * (1 + r)) % H + (q * H - lt * 18 * (1 + r) < 0 ? H : 0), 1.5 + r * 2.5); ctx.fillStyle = `rgba(255,220,160,${.25 + q * .4})`; ctx.fill(); }
     const e = EASE.back(clamp(lt / .5)), s2 = .9 + .1 * e; ctx.translate(960, 500); ctx.scale(s2, s2);
     const cw = 1080, ch = 640; rrect(ctx, -cw / 2, -ch / 2, cw, ch, 34); ctx.fillStyle = 'rgba(28,22,30,.92)'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#d9a94a'; ctx.stroke();
@@ -108,6 +135,9 @@ const OV = {
     if (TH() && TH().title === 'prison') { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.rotate(-.02); ctx.font = '400 46px Anton'; const w = ctx.measureText(o.text).width + 60;
       ctx.fillStyle = o.col || ACC(); ctx.fillRect(-w / 2, -40, w, 70); ctx.lineWidth = 4; ctx.strokeStyle = '#16161a'; ctx.strokeRect(-w / 2, -40, w, 70); pathPts(ctx, [[-16, 30], [16, 30], [0, 50]]); ctx.fillStyle = o.col || ACC(); ctx.fill();
       text(ctx, o.text, 0, -4, 46, '#16161a', null, 0, 'Anton', 400); ctx.restore(); return; }
+    if (NEON()) { ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.font = '700 44px Poppins'; const w = ctx.measureText(o.text).width + 60;
+      rrect(ctx, -w / 2, -38, w, 68, 34); ctx.fillStyle = o.col || GLOW(); ctx.shadowColor = o.col || GLOW(); ctx.shadowBlur = 30; ctx.fill(); ctx.shadowBlur = 0; pathPts(ctx, [[-16, 28], [16, 28], [0, 48]]); ctx.fill();
+      text(ctx, o.text, 0, -3, 44, '#ffffff', null, 0, 'Poppins', 700); ctx.restore(); return; }
     ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.font = '700 44px Poppins'; const w = ctx.measureText(o.text).width + 50;
     rrect(ctx, -w / 2, -38, w, 66, 16); ctx.fillStyle = o.col || '#ffffff'; ctx.fill(); pathPts(ctx, [[-16, 26], [16, 26], [0, 46]]); ctx.fill();
     text(ctx, o.text, 0, -4, 44, o.textCol || '#151517', null, 0, 'Poppins', 700); ctx.restore();
@@ -116,6 +146,8 @@ const OV = {
     const k = popIn(lt); if (k <= 0) return;
     if (TH() && TH().title === 'prison') { ctx.save(); ctx.translate(90 + (1 - k) * -260, sc && sc.chapter ? 160 : 110); ctx.font = '400 60px Anton'; const w = ctx.measureText(o.text).width + 90;
       steelPlate(ctx, 0, -52, w, 104, '#2b2f35'); ctx.fillStyle = o.col || ACC(); ctx.fillRect(10, -42, 16, 84); text(ctx, o.text, 48, 4, 60, '#eef0f2', null, 0, 'Anton', 400, 'left'); ctx.restore(); return; }
+    if (NEON()) { ctx.save(); ctx.translate(90 + (1 - k) * -260, sc && sc.chapter ? 160 : 110); ctx.font = '700 54px Poppins'; const w = ctx.measureText(o.text).width + 70;
+      glass(ctx, 0, -46, w, 92, 22); rrect(ctx, 0, -46, w, 92, 22); tube(ctx, o.col || GLOW(), 4, 22); text(ctx, o.text, w / 2, 2, 54, '#fff', null, 0, 'Poppins', 700); ctx.restore(); return; }
     ctx.save(); ctx.translate(90 + (1 - k) * -200, sc && sc.chapter ? 150 : 100); ctx.font = '700 54px Poppins'; const w = ctx.measureText(o.text).width + 60;
     rrect(ctx, 0, -44, w, 88, 14); ctx.fillStyle = 'rgba(10,10,16,.7)'; ctx.fill(); rrect(ctx, 0, -44, 14, 88, [14, 0, 0, 14]); ctx.fillStyle = o.col || YEL; ctx.fill();
     text(ctx, o.text, 37, 2, 54, '#fff', null, 0, 'Poppins', 700, 'left'); ctx.restore();
@@ -143,6 +175,7 @@ const OV = {
     const pr = TH() && TH().title === 'prison';
     items.forEach((it, i) => { const k = popIn(lt - i * gap); if (k <= 0) return; ctx.save(); ctx.translate(x0, 300 + i * 110); ctx.scale(k, k);
       if (pr) { ctx.fillStyle = o.col || ACC(); ctx.fillRect(-32, -32, 64, 64); ctx.lineWidth = 4; ctx.strokeStyle = '#16161a'; ctx.strokeRect(-32, -32, 64, 64); text(ctx, String(i + 1), 0, 3, 46, '#16161a', null, 0, 'Anton', 400); shadowText(ctx, String(it).replace(/^\d+\.\s*/, ''), 60, 0, 54, '#fff', 'Anton', 400, 'left'); ctx.restore(); return; }
+      if (NEON()) { circle(ctx, 0, 0, 32); ctx.fillStyle = 'rgba(18,8,34,.9)'; ctx.fill(); circle(ctx, 0, 0, 32); tube(ctx, o.col || GLOW(), 5, 20); text(ctx, String(i + 1), 0, 2, 36, ACC(), null, 0, 'Poppins', 700); shadowText(ctx, String(it).replace(/^\d+\.\s*/, ''), 58, 0, 52, '#fff', 'Poppins', 700, 'left'); ctx.restore(); return; }
       circle(ctx, 0, 0, 30); ctx.fillStyle = o.col || GRN; ctx.fill(); text(ctx, o.icon || '✓', 0, 2, 38, '#fff', null, 0, 'Poppins', 700); shadowText(ctx, it, 56, 0, 52, '#fff', 'Poppins', 700, 'left'); ctx.restore(); });
   },
   compare(ctx, o, lt) { // two columns: { left:{label,value}, right:{label,value} }
@@ -150,6 +183,10 @@ const OV = {
     if (TH() && TH().title === 'prison') { ctx.save(); ctx.globalAlpha = k;
       for (const [side, d, col] of [[-1, o.left || {}, o.colL || '#d9dde2'], [1, o.right || {}, o.colR || RED]]) { const x = 960 + side * 400; steelPlate(ctx, x - 300, 90, 600, 230, '#2b2f35'); text(ctx, String(d.label || '').toUpperCase(), x, 140, 42, ACC(), null, 0, 'Anton', 400); shadowText(ctx, String(d.value || ''), x, 240, 110, col, 'Anton', 400); }
       circle(ctx, 960, 205, 56); ctx.fillStyle = '#16161a'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = ACC(); ctx.stroke(); text(ctx, 'VS', 960, 209, 54, ACC(), null, 0, 'Anton', 400); ctx.restore(); return; }
+    if (NEON()) { ctx.save(); ctx.globalAlpha = k;
+      for (const [side, d, col, tc] of [[-1, o.left || {}, o.colL || '#ffffff', GLOW2()], [1, o.right || {}, o.colR || ACC(), GLOW()]]) { const x = 960 + side * 400; glass(ctx, x - 290, 90, 580, 230, 30); rrect(ctx, x - 290, 90, 580, 230, 30); tube(ctx, tc, 5, 26);
+        text(ctx, String(d.label || '').toUpperCase(), x, 145, 40, tc, null, 0, 'Poppins', 700); shadowText(ctx, String(d.value || ''), x, 240, fitText(ctx, String(d.value || ''), 520, 96, 'Poppins', 700), col); }
+      circle(ctx, 960, 205, 54); ctx.fillStyle = 'rgba(18,8,34,.95)'; ctx.fill(); circle(ctx, 960, 205, 54); tube(ctx, ACC(), 5, 20); text(ctx, 'VS', 960, 208, 48, ACC(), null, 0, 'Poppins', 700); ctx.restore(); return; }
     ctx.save(); ctx.globalAlpha = k;
     for (const [side, d, col] of [[-1, o.left || {}, o.colL || '#5aa9ff'], [1, o.right || {}, o.colR || RED]]) { const x = 960 + side * 430; shadowText(ctx, String(d.label || '').toUpperCase(), x, 150, 44, '#fff'); shadowText(ctx, String(d.value || ''), x, 245, 96, col); }
     shadowText(ctx, 'VS', 960, 200, 70, YEL); ctx.restore();
@@ -217,12 +254,27 @@ const OV = {
       ctx.restore();
     }
   },
+  notify(ctx, o, lt, sc) { // a phone push notification: notify "+$100" "Lily hates you" app=BANK n=2 (n = stack slot)
+    const life = o.hold != null ? +o.hold : 2.6; const inK = EASE.back(clamp(lt / .35)), outK = o.hold === 'all' ? 1 : clamp((life - lt) / .3); const k = Math.min(inK, outK); if (k <= 0) return;
+    const slot = (o.n || 1) - 1, w = 820, h = 150, x = 960 - w / 2, y = 40 + slot * 168 + (k - 1) * 220; const nn = NEON();
+    ctx.save(); ctx.globalAlpha = clamp(k * 1.5); ctx.translate(960, 40); ctx.scale(1.22, 1.22); ctx.translate(-960, -40);   // big enough to read on a phone
+    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10; rrect(ctx, x, y, w, h, 34); ctx.fillStyle = nn ? 'rgba(22,10,40,.94)' : 'rgba(248,248,252,.96)'; ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    if (nn) { rrect(ctx, x, y, w, h, 34); tube(ctx, o.col || GLOW(), 4, 26); }
+    rrect(ctx, x + 26, y + 30, 90, 90, 22); ctx.fillStyle = o.icol || '#2fbf5b'; ctx.fill(); text(ctx, o.icon || '$', x + 71, y + 77, 62, '#fff', null, 0, 'Poppins', 700);
+    text(ctx, String(o.app || 'BANK').toUpperCase() + ' · now', x + 140, y + 42, 26, nn ? 'rgba(230,210,255,.75)' : '#8a8f98', null, 0, 'Poppins', 700, 'left');
+    text(ctx, o.text || '', x + 140, y + 86, fitText(ctx, o.text || '', w - 170, 50, 'Poppins', 700), nn ? ACC() : '#16a34a', null, 0, 'Poppins', 700, 'left');
+    if (o.sub) text(ctx, o.sub, x + 140, y + 124, 28, nn ? '#ffffff' : '#3a3f47', null, 0, 'Poppins', 700, 'left');
+    ctx.restore();
+  },
   quote(ctx, o, lt) { const k = clamp(lt / .4); if (k <= 0) return;
     if (TH() && TH().title === 'prison') { const e = EASE.back(clamp(lt / .45)); ctx.save(); ctx.translate(960, 235); ctx.rotate(-.025); ctx.scale(e, e); const w = 1150, h = 250;   // a note scrawled on a torn page, taped to the wall
       ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 14; ctx.beginPath(); ctx.moveTo(-w / 2, -h / 2); for (let x = -w / 2; x <= w / 2; x += 40) ctx.lineTo(x, -h / 2 + ((x * 13) % 7)); ctx.lineTo(w / 2, h / 2); for (let x = w / 2; x >= -w / 2; x -= 40) ctx.lineTo(x, h / 2 - ((x * 7) % 9)); ctx.closePath(); ctx.fillStyle = '#e9e2cf'; ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
       ctx.strokeStyle = 'rgba(80,110,160,.25)'; ctx.lineWidth = 2; for (let y = -h / 2 + 60; y < h / 2 - 20; y += 48) { ctx.beginPath(); ctx.moveTo(-w / 2 + 20, y); ctx.lineTo(w / 2 - 20, y); ctx.stroke(); }
       for (const x of [-w / 2 + 70, w / 2 - 70]) { ctx.save(); ctx.translate(x, -h / 2); ctx.rotate(x < 0 ? -.5 : .5); ctx.fillStyle = 'rgba(230,220,180,.75)'; ctx.fillRect(-70, -20, 140, 40); ctx.restore(); }
       const q = '"' + o.text + '"'; const sz = fitText(ctx, q, w - 140, 66, 'Anton', 400); text(ctx, q, 0, o.by ? -24 : -4, sz, '#1e1c1a', null, 0, 'Anton', 400); if (o.by) text(ctx, '- ' + o.by, 0, 70, 36, '#b3261e', null, 0, 'Anton', 400); ctx.restore(); return; }
+    if (NEON()) { const e = EASE.back(clamp(lt / .4)); ctx.save(); ctx.translate(960, 200); ctx.scale(e, e); const q = '"' + o.text + '"'; const sz = fitText(ctx, q, 1080, 64, 'Poppins', 700); ctx.font = `700 ${sz}px Poppins`; const w = Math.min(1200, ctx.measureText(q).width + 120), h = o.by ? 190 : 150;
+      glass(ctx, -w / 2, -h / 2, w, h, 40); ctx.beginPath(); ctx.moveTo(-60, h / 2 - 2); ctx.lineTo(-20, h / 2 + 46); ctx.lineTo(10, h / 2 - 2); ctx.fillStyle = 'rgba(18,8,34,.86)'; ctx.fill(); rrect(ctx, -w / 2, -h / 2, w, h, 40); tube(ctx, GLOW(), 5, 28);
+      text(ctx, q, 0, o.by ? -22 : 0, sz, '#fff', null, 0, 'Poppins', 700); if (o.by) text(ctx, '- ' + o.by, 0, 46, 34, ACC(), null, 0, 'Poppins', 700); ctx.restore(); return; }
     ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = 'rgba(10,10,16,.6)'; rrect(ctx, 260, 330, 1400, 300, 30); ctx.fill(); const sz = fitText(ctx, '"' + o.text + '"', 1260, 62, 'Poppins', 700); shadowText(ctx, '"' + o.text + '"', 960, 450, sz, '#fff'); if (o.by) shadowText(ctx, '- ' + o.by, 960, 560, 40, YEL); ctx.restore(); },
 };
 const ICON = {

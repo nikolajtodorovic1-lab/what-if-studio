@@ -234,6 +234,18 @@ const ENV = {
     rect(c, X0, 560, X1 - X0, 40, '#7a4b2c', 0, 3); rect(c, X0, 600, X1 - X0, 170, '#9a6a42', 0, 3);
     floorBoards(c, '#4a3328'); for (const x of [260, 1660]) { c.save(); c.translate(x, 960); c.scale(560, 560); WIS.Props.P.table(c, { col: '#e9e2d4' }); c.restore(); }
   } },
+  club: { draw(c, o, R) {   // a night club / party: purple walls, neon strips, a backlit bar, a disco ball, light beams. o.text = neon sign
+    grad(c, Y0, FLOOR, '#1a0b2e', '#2a0f3d'); for (let x = X0; x < X1; x += 90) { c.fillStyle = 'rgba(255,255,255,.025)'; c.fillRect(x, Y0, 4, FLOOR - Y0); }
+    const neonLine = (x0, y0, x1, y1, col, lw = 10) => { c.save(); c.shadowColor = col; c.shadowBlur = 30; c.lineCap = 'round'; c.lineWidth = lw; c.strokeStyle = col; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.stroke(); c.lineWidth = lw * .35; c.strokeStyle = '#fff'; c.stroke(); c.restore(); };
+    neonLine(X0, 40, X1, 40, '#ff2bd6'); neonLine(X0, 420, X1, 420, '#2ee6ff', 7);
+    for (let i = 0; i < 5; i++) { const x = 120 + i * 420; c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(x, Y0, x + (i % 2 ? 260 : -260), FLOOR); const col = ['255,43,214', '46,230,255', '255,210,31', '160,90,255', '255,43,214'][i]; g.addColorStop(0, `rgba(${col},.35)`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.beginPath(); c.moveTo(x - 14, Y0); c.lineTo(x + 14, Y0); c.lineTo(x + (i % 2 ? 420 : -100), FLOOR); c.lineTo(x + (i % 2 ? 100 : -420), FLOOR); c.closePath(); c.fill(); c.restore(); }
+    rect(c, 380, 180, 1160, 200, '#120820', 10, 3); for (let i = 0; i < 18; i++) { const x = 420 + i * 62, h = 70 + R() * 60; rect(c, x, 360 - h, 26, h, ['#2ee6ff', '#ff2bd6', '#ffd21f', '#7cff6b', '#a05aff'][i % 5] + '99', 6, 2); rect(c, x + 8, 360 - h - 20, 10, 24, '#ddd', 3, 1); }
+    rect(c, 380, 360, 1160, 16, '#3a2450', 0, 2);
+    const sign = o.text || 'OPEN LATE'; c.save(); c.shadowColor = '#ff2bd6'; c.shadowBlur = 34; text(c, sign, 960, 110, 90, '#ff8be8', null, 0, 'Poppins', 700); text(c, sign, 960, 110, 90, '#ffe3f8', null, 0, 'Poppins', 700); c.restore();
+    for (const x of [200, 1720]) { seg(c, x, Y0, x, 40, '#444', 3); circle(c, x, 110, 60); c.fillStyle = '#c9c9d6'; c.fill(); for (let i = 0; i < 40; i++) { const a = R() * TAU, r = R() * 55; c.fillStyle = ['#fff', '#2ee6ff', '#ff2bd6', '#ffd21f'][i % 4]; c.fillRect(x + Math.cos(a) * r - 5, 110 + Math.sin(a) * r - 5, 10, 10); } }
+    rect(c, X0, 560, X1 - X0, 200, '#24103a', 0, 3); rect(c, X0, 550, X1 - X0, 22, '#3a2450', 0, 3); neonLine(X0, 575, X1, 575, '#ff2bd6', 6);
+    grad(c, FLOOR, Y1, '#1b0d2a', '#0c0614'); for (let i = 0; i < 26; i++) { ellipse(c, X0 + R() * (X1 - X0), FLOOR + 60 + R() * (Y1 - FLOOR - 80), 70 + R() * 90, 18 + R() * 14); c.fillStyle = ['rgba(255,43,214,.16)', 'rgba(46,230,255,.14)', 'rgba(255,210,31,.12)'][i % 3]; c.fill(); }
+  } },
   supermarket: { draw(c, o, R) {
     wall(c, o.wall || '#f2f2ee'); rect(c, X0, 60, X1 - X0, 60, '#e0453a', 0, 0); text(c, o.text || 'SUPERMARKET', 960, 92, 44, '#fff', null, 0, 'Anton', 400);
     const cols = ['#e0453a', '#3b82f6', '#f2c230', '#5aa469', '#f08a24', '#e5577a', '#8e5ac8', '#ffffff'];
