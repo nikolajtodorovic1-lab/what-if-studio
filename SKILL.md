@@ -118,7 +118,7 @@ PENITENTIARY"` = the sign), club (neon night club, `text=` = the neon sign), map
 - **Props (78):** bed hospital_bed desk table chair office_chair couch bench stool tv laptop computer book_stack bookshelf money_pile money_bag gold_bars coin box door plant lamp fridge car bike tree house rocket sign whiteboard podium trophy cake food_table iv_stand heart_monitor clock calendar globe microphone dog cat ball gift suitcase trash_can toilet battery bulb skull heart cloud crowd log plane_seat leaf_bed campfire(smoke=) caiman canoe(motor) eyes jaguar berries smoke sticks plane lighter(on) candy_bag tarp glasses shoe bugs spider frog fuel_can arm stingray footprints bunk
 - **Held (38):** book phone cup burger pizza apple pen sign briefcase money cash_fan coin pill pills syringe flashlight umbrella flower trophy gift key map barbell box bag ball microphone camera sword torch letter newspaper controller bottle knife_fork sticks fuel lighter
 - **FX:** shake punch flash confetti money_rain rain snow sparkles hearts zzz sweat question exclaim idea anger puff speedlines glow
-- **Overlays:** counter big title chapter label date timer bar list compare chart icon cross_out flash_text quote choice ending notify · **Icons:** check cross question exclaim heart money skull warning idea zzz arrow_up arrow_down fire clock globe brain battery_low star trophy
+- **Overlays:** counter big title chapter label date timer bar list compare chart icon cross_out flash_text quote choice ending notify subscribe · **Icons:** check cross question exclaim heart money skull warning idea zzz arrow_up arrow_down fire clock globe brain battery_low star trophy
 - **Shots:** wide establishing full medium medium_close close closeup ecu group two_shot · **Moves:** still drift push pull zoom_in pan_left pan_right tilt_up tilt_down shake · **Lighting:** day night evening warm cold dark dream flashback danger toxic
 - **Sounds:** applause bell boing cash clock crowd_cheer crowd_gasp ding door drumroll fanfare glass heartbeat impact monitor_beep phone_ring plane pop punch rain record_scratch riser scribble slide sparkle sting swish thud tick ticks traffic waves whip whoosh … Most sounds are added automatically (transitions, counters, fx, props, ambience per location).
 
@@ -161,6 +161,9 @@ before writing the script (then `wis review` the cards).
 - Survival beats: `jungle`/`river`/`crash_site` + `gather` (sticks), `scoop` (water), `pour` (fuel), `light` + `campfire smoke`.
 - Body/health beats: `hospital` + `doc`; science: `lab` + `prof`; money: `bank` + `money_pile`; the future: `space`/`city night`.
 - End on an answer and a warm image (`living_room evening`, sitting together, `happy`).
+- **Last shot = like and subscribe.** After the question for the comments, one more shot on `void` with `subscribe @like`
+  (a thumbs-up and a SUBSCRIBE button with a bell, clicked by a cursor) and one line asking to like and subscribe -
+  best with a joke from the story's own premise ("And if you hated it... that's 100 dollars for me."). Person at x ≈ .11.
 
 ## Files
 `engine/` canvas engine (stick people, actions, props, backdrops, overlays, camera, captions) · `tools/wis.py` CLI ·

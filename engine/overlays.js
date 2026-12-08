@@ -266,6 +266,25 @@ const OV = {
     if (o.sub) text(ctx, o.sub, x + 140, y + 124, 28, nn ? '#ffffff' : '#3a3f47', null, 0, 'Poppins', 700, 'left');
     ctx.restore();
   },
+  subscribe(ctx, o, lt) { // end-screen call to action: a thumbs-up and a red SUBSCRIBE button with a bell; a cursor clicks both
+    const k = popIn(lt); if (k <= 0) return; const [x, y] = POS[o.pos || 'center'] || POS.center; const nn = NEON();
+    const like = clamp((lt - .7) / .15), sub = clamp((lt - 1.5) / .15), ring = lt > 1.7 ? Math.sin((lt - 1.7) * 18) * Math.max(0, 1 - (lt - 1.7) / 1.2) * .5 : 0;
+    ctx.save(); ctx.translate(x + 60, y); ctx.scale(k * 1.15, k * 1.15);
+    // the like button
+    rrect(ctx, -470, -60, 280, 120, 60); ctx.fillStyle = like > 0 ? (nn ? GLOW() : '#2f6bff') : 'rgba(255,255,255,.95)'; if (nn) { ctx.shadowColor = GLOW(); ctx.shadowBlur = like * 30; } ctx.fill(); ctx.shadowBlur = 0;
+    ctx.save(); ctx.translate(-410, 2); ctx.scale(1 + like * .25 * (1 - clamp((lt - .85) / .3)), 1 + like * .25 * (1 - clamp((lt - .85) / .3)));
+    const fg = like > 0 ? '#fff' : '#16161c'; rrect(ctx, -30, -6, 20, 40, 4); ctx.fillStyle = fg; ctx.fill(); ctx.beginPath(); ctx.moveTo(-6, -6); ctx.lineTo(4, -38); ctx.quadraticCurveTo(18, -44, 18, -26); ctx.lineTo(14, -8); ctx.lineTo(34, -8); ctx.quadraticCurveTo(46, -6, 42, 8); ctx.lineTo(36, 30); ctx.quadraticCurveTo(32, 36, 24, 36); ctx.lineTo(-6, 36); ctx.closePath(); ctx.fill(); ctx.restore();
+    text(ctx, o.likes || 'LIKE', -290, 4, 38, like > 0 ? '#fff' : '#16161c', null, 0, 'Poppins', 700);
+    // the subscribe button
+    const subCol = sub > 0 ? '#3a3a44' : '#e62117'; rrect(ctx, -170, -60, 460, 120, 60); ctx.fillStyle = subCol; ctx.fill();
+    text(ctx, sub > 0 ? 'SUBSCRIBED' : 'SUBSCRIBE', 40, 4, 46, '#fff', null, 0, 'Poppins', 700);
+    ctx.save(); ctx.translate(360, 0); ctx.rotate(ring); circle(ctx, 0, 0, 56); ctx.fillStyle = nn ? 'rgba(18,8,34,.92)' : 'rgba(255,255,255,.95)'; ctx.fill(); if (nn) { circle(ctx, 0, 0, 56); tube(ctx, ACC(), 4, 18); }
+    const bc = nn ? ACC() : '#16161c'; ctx.beginPath(); ctx.moveTo(-22, 16); ctx.quadraticCurveTo(-18, 10, -18, -4); ctx.quadraticCurveTo(-18, -26, 0, -28); ctx.quadraticCurveTo(18, -26, 18, -4); ctx.quadraticCurveTo(18, 10, 22, 16); ctx.closePath(); ctx.fillStyle = bc; ctx.fill(); circle(ctx, 0, 22, 7); ctx.fill(); ctx.restore();
+    // the cursor: glides to LIKE, clicks, then to SUBSCRIBE, clicks
+    const p1 = EASE.inOut(clamp((lt - .2) / .5)), p2 = EASE.inOut(clamp((lt - 1) / .5)); let cx = lerp(lerp(150, -380, p1), 60, p2), cy = lerp(lerp(260, 20, p1), 20, p2); const press = (lt > .65 && lt < .8) || (lt > 1.45 && lt < 1.6) ? .85 : 1;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(press * 1.6, press * 1.6); pathPts(ctx, [[0, 0], [0, 34], [9, 26], [16, 40], [22, 37], [15, 24], [27, 24]]); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#111'; ctx.stroke(); ctx.restore();
+    ctx.restore();
+  },
   quote(ctx, o, lt) { const k = clamp(lt / .4); if (k <= 0) return;
     if (TH() && TH().title === 'prison') { const e = EASE.back(clamp(lt / .45)); ctx.save(); ctx.translate(960, 235); ctx.rotate(-.025); ctx.scale(e, e); const w = 1150, h = 250;   // a note scrawled on a torn page, taped to the wall
       ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 14; ctx.beginPath(); ctx.moveTo(-w / 2, -h / 2); for (let x = -w / 2; x <= w / 2; x += 40) ctx.lineTo(x, -h / 2 + ((x * 13) % 7)); ctx.lineTo(w / 2, h / 2); for (let x = w / 2; x >= -w / 2; x -= 40) ctx.lineTo(x, h / 2 - ((x * 7) % 9)); ctx.closePath(); ctx.fillStyle = '#e9e2cf'; ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
