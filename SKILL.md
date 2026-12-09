@@ -27,7 +27,7 @@ job without stopping for approval unless the idea is unclear; show the script to
 
 ## Steps
 1. **Idea → angle.** Turn the idea into a "What if ...?" title and a story arc that escalates:
-   *hook* (the premise in one line + the most surprising number) → *first day / first steps* → *it gets harder*
+   *hook* (the premise in one line + the most surprising number + the catch, under 30 s) → *first day / first steps* → *it gets harder*
    (body, money, people, science) → *the twist or limit* (why it fails or what it really costs) → *the ending*
    (an answer, a lesson or a funny final image). Split it into 4-8 `## Chapters` (each gets a title card).
 2. **Research.** Look up the real numbers, facts and studies (WebSearch). Use round, defensible figures and say
@@ -155,6 +155,15 @@ before writing the script (then `wis review` the cards).
   `seat=ground`, `seat=log`, `seat=couch` …, or `seat=false` for nothing at all.
 - Vary the frame every shot: wide → medium → close-up → insert (screen inset) → number shot.
 - Hook (first 10 s): the premise + the wildest number on screen, camera pushing in. No title card before it.
+- **Hook = gain + catch + open question, all inside 30 s.** Say the reward AND its hidden price (or the danger) up
+  front, then end on a question the viewer needs answered ("And by week 4, you'll have to choose."). The viewer may know
+  the catch before `you` does: that tension holds them. Never save the catch for a later chapter.
+  (Real numbers: a video that opened on a cosy morning and explained its catch at 7:00 held viewers 50 s on average; one
+  that opened on tension and a mystery held them 4:43.)
+- **Open on tension, not routine.** First shot = the moment things change, not a normal morning before it.
+- **Chapter 1 escalates every shot.** No lists of similar small gags (bus, office, printer...): one example, then a
+  bigger one, then the first big turn. Cut anything that repeats a beat the viewer already got.
+- `wis board` warns when the part before the first `##` chapter runs over ~35 s.
 - Show, don't decorate: the action on screen is what the sentence says (eats → `eat`, can't sleep → `lie` + `zzz`).
 - Alternate: person shot → number shot (`void` + counter/big/chart) → two-person scene → back.
 - Two people talking: `two_shot`; one explaining: `medium on=doc`; reveals: `close you push` + `shocked@word`.

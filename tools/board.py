@@ -416,6 +416,11 @@ def run(script_path, project_dir):
     est = words / 2.7 + len(story['scenes']) * .45
     print(f"{len(story['scenes'])} shots, {words} spoken words, about {est / 60:.1f} min"
           + (f" (target {story['target_minutes']:g} min = about {int(story['target_minutes'] * 60 * 2.7 * .93)} words)" if story.get('target_minutes') else '') + f' -> {out}')
+    intro = [sc for sc in story['scenes'] if 'chapter' not in sc]
+    if len(intro) < len(story['scenes']):   # the hook: everything before the first ## chapter
+        iw = sum(len((l if isinstance(l, str) else l['text']).split()) for sc in intro for l in sc.get('lines', []))
+        isec = iw / 2.7 + len(intro) * .45
+        if isec > 35: print(f'  ! hook runs about {isec:.0f} s before chapter 1: keep it under 35 s (gain + catch + open question), cut about {(isec - 30) * 2.7:.0f} words')
     for e in errors: print('  !! ' + e)
     return story, errors
 
