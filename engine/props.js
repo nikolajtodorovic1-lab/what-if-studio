@@ -81,6 +81,13 @@ const P = {
     box(c, .24, -.12, .46, .07, k, .03); box(c, .24, -.065, .44, .04, shade(k, -.15), .02);
     c.fillStyle = '#fff'; for (let i = 0; i < 6; i++) { pathPts(c, [[.3 + i * .065, -.07], [.32 + i * .065, -.04], [.34 + i * .065, -.07]]); c.fill(); }
     circle(c, .32, -.14, .045); fs(c, k); circle(c, .33, -.15, .03); fs(c, '#f2d24a', .004); ellipse(c, .335, -.15, .007, .022); c.fillStyle = '#111'; c.fill(); c.restore(); },
+  lifeboat: (c, p) => {   // an open orange lifeboat seen from the side; draw it in front (front=true) so people sit inside
+    const k = p.col || '#ff7a1a'; c.save(); c.scale(p.size || 1, p.size || 1);
+    c.beginPath(); c.moveTo(-1.35, -.24); c.lineTo(1.35, -.24); c.quadraticCurveTo(1.3, .06, .9, .12); c.lineTo(-.9, .12); c.quadraticCurveTo(-1.3, .06, -1.35, -.24); c.closePath(); fs(c, k);
+    box(c, -1.38, -.27, 2.76, .05, shade(k, -.2), .02); c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(-1.25, -.13, 2.5, .04);
+    c.lineWidth = .012; c.strokeStyle = '#f4f1ea'; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(-1.05 + i * .42, -.2, .09, .2, Math.PI - .2); c.stroke(); }
+    if (p.text !== '') label(c, p.text || 'LIFEBOAT 7', .62, -.03, .06, '#1b1b1f');
+    c.restore(); },
   canoe: (c, p) => { const k = p.col || '#8a5a34'; c.save(); c.scale(p.size || 1, p.size || 1); c.beginPath(); c.moveTo(-1, -.26); c.quadraticCurveTo(0, -.2, 1, -.26); c.quadraticCurveTo(.7, .02, 0, .02); c.quadraticCurveTo(-.7, .02, -1, -.26); c.closePath(); fs(c, k); c.beginPath(); c.moveTo(-.9, -.235); c.quadraticCurveTo(0, -.18, .9, -.235); c.lineWidth = .025; c.strokeStyle = shade(k, -.25); c.stroke(); c.save(); c.rotate(-.12); box(c, -.5, -.3, .8, .025, '#c9a070', .01); ellipse(c, .38, -.29, .1, .035); fs(c, '#c9a070'); c.restore(); if (p.motor) { box(c, -1.1, -.52, .16, .26, '#2a2a2a', .03); seg2(c, -1.02, -.26, -1.02, .06, '#555', .025); } c.restore(); },
   eyes: (c, p, t) => { const b = (t * .7) % 3 < .12 ? .15 : 1, y = -(p.h || .5); for (const x of [-.09, .09]) { const g = c.createRadialGradient(x, y, .005, x, y, .09); g.addColorStop(0, 'rgba(255,230,90,.6)'); g.addColorStop(1, 'rgba(255,230,90,0)'); c.fillStyle = g; c.fillRect(x - .1, y - .1, .2, .2); ellipse(c, x, y, .045, .03 * b, x < 0 ? .15 : -.15); fs(c, '#ffd84a', 0); ellipse(c, x, y, .01, .025 * b); fs(c, '#111', 0); } },
   jaguar: (c, p, t) => { c.save(); c.scale((p.dir || 1) * (p.size || 1), p.size || 1); const k = p.col || '#d9a441', w = S(t * 2) * .15, R = rng(21);

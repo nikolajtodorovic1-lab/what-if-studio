@@ -73,7 +73,7 @@ function prepare(scene, story) {
 }
 // a lying actor gets a bed under them (hospital bed in a hospital) unless the scene already has one near them
 const BED_TOP = { bed: .06, hospital_bed: .15, leaf_bed: .03, bunk: .12 };
-const WILD = new Set(['jungle', 'river', 'crash_site', 'hut', 'cave']);
+const WILD = new Set(['jungle', 'river', 'crash_site', 'hut', 'cave', 'ocean']);
 function autoBeds(sc, tracks) {
   sc.props = sc.props || [];
   tracks.forEach(tr => {
@@ -169,6 +169,7 @@ function cameraAt(p, t) {
   // ease from the previous key's framing (a camera key is a smooth move unless it says cut)
   if (i > 0 && k.cut !== true) { const pk = keys[i - 1]; const pf = frameFor(pk, p, t); const pm = (MOVE[pk.move || 'drift'] || MOVE.drift)(1); const prev = { x: pf.x + pm.x / pf.zoom, y: pf.y + pm.y / pf.zoom, zoom: pf.zoom * pm.z }; const e = EASE.inOut(clamp((t - k.t) / num(k.ease, .6))); cam = { x: lerp(prev.x, cam.x, e), y: lerp(prev.y, cam.y, e), zoom: lerp(prev.zoom, cam.zoom, e) }; }
   const hh = num((p.story.config || {}).handheld, 3) * (mv.shake ? 3 : 1); cam.x += noise1(t * .5, 3) * hh; cam.y += noise1(t * .45, 7) * hh * .7; cam.rot = noise1(t * .3, 11) * .002;
+  const tilt = num(p.scene.tilt, 0); if (tilt) { cam.rot += tilt * Math.PI / 180 * (1 + .07 * Math.sin(t * .9)); cam.zoom *= 1 + Math.abs(tilt) * .014; }   // a listing ship: the whole world leans and sways
   // fx shake / punch
   (p.scene.fx || []).forEach(fx => { const ft = t - timeOf(fx.at, p.scene); if (ft < 0) return; const d = num(fx.dur, .5); if (fx.type === 'shake' && ft < d) { const a = (1 - ft / d) * num(fx.amount, 16); cam.x += noise1(ft * 30, 1) * a; cam.y += noise1(ft * 30, 5) * a; } if (fx.type === 'punch' && ft < .45) cam.zoom *= 1 + .1 * Math.sin(Math.PI * ft / .45); });
   // keep the backdrop on screen
@@ -261,6 +262,13 @@ const FX = {
   idea: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : null; if (!tp) return; const k = EASE.back(clamp(lt / .3)); c.save(); const q = onScreen(p, tp.x, tp.head - tp.s * .38, tp.s * .19); c.translate(q[0], q[1]); c.scale(k * tp.s / 700, k * tp.s / 700); WIS.ICON.idea(c); c.restore(); },
   anger: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : null; if (!tp) return; const k = 1 + Math.sin(lt * 12) * .1; c.save(); const q = onScreen(p, tp.x + tp.s * .17, tp.head - tp.s * .17, tp.s * .06); c.translate(q[0], q[1]); c.scale(k * tp.s / 500, k * tp.s / 500); for (let i = 0; i < 4; i++) { c.save(); c.rotate(i * Math.PI / 2); c.beginPath(); c.moveTo(6, 6); c.quadraticCurveTo(18, 6, 22, 22); c.lineWidth = 7; c.strokeStyle = '#ff3b3b'; c.lineCap = 'round'; c.stroke(); c.restore(); } c.restore(); },
   puff: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : { x: (f.x || .5) * W, y: GROUND, s: 400 }; if (!tp || lt > .8) return; for (let i = 0; i < 5; i++) puff(c, tp.x + (i - 2) * tp.s * .12 * (1 + lt), tp.y - tp.s * .05 - lt * 40, tp.s * .1 * (1 + lt), '#efe9df', i + 1, 1 - lt / .8); },
+  flood: (c, f, lt) => {   // water rising over the bottom of the frame: level 0-1 of the frame height, rise = seconds to fill
+    const lv = num(f.level, .22) * (f.rise ? EASE.out(clamp(lt / num(f.rise, 3))) : clamp(lt / .4)); if (lv <= 0) return; const top = H * (1 - lv);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); const g = c.createLinearGradient(0, top, 0, H); g.addColorStop(0, 'rgba(70,150,210,.62)'); g.addColorStop(1, 'rgba(18,60,110,.82)');
+    c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 20) c.lineTo(x, top + Math.sin(x * .012 + lt * 2.4) * 9 + Math.sin(x * .031 - lt * 1.7) * 4); c.lineTo(W, H); c.closePath(); c.fillStyle = g; c.fill();
+    c.strokeStyle = 'rgba(230,245,255,.75)'; c.lineWidth = 5; c.beginPath(); for (let x = 0; x <= W; x += 20) { const y = top + Math.sin(x * .012 + lt * 2.4) * 9 + Math.sin(x * .031 - lt * 1.7) * 4; x ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 26; i++) { const x = (i * 211 + lt * 40 * (i % 3 + 1)) % W, y = top + 30 + ((i * 97) % 100) / 100 * (H - top - 40); c.fillRect(x, y, 40 + (i % 4) * 20, 4); }
+    c.restore(); },
   speedlines: (c, f, lt) => { if (lt > num(f.dur, 1)) return; const R = rng(4); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 5; for (let i = 0; i < 40; i++) { const a = R() * TAU, r0 = 420 + R() * 200 + (lt * 900) % 200; c.beginPath(); c.moveTo(960 + Math.cos(a) * r0, 540 + Math.sin(a) * r0); c.lineTo(960 + Math.cos(a) * (r0 + 300), 540 + Math.sin(a) * (r0 + 300)); c.stroke(); } c.restore(); },
   glow: (c, f, lt, p, t) => { const tp = f.target ? targetPos(p, f.target, t) : null; if (!tp) return; const g = c.createRadialGradient(tp.x, tp.y - tp.s * .5, tp.s * .1, tp.x, tp.y - tp.s * .5, tp.s * .9); g.addColorStop(0, rgba(f.col || '#fff6b0', .55)); g.addColorStop(1, rgba(f.col || '#fff6b0', 0)); c.fillStyle = g; c.fillRect(tp.x - tp.s, tp.y - tp.s * 1.5, tp.s * 2, tp.s * 2); },
 };

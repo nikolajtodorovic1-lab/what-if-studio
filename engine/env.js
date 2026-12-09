@@ -86,6 +86,31 @@ function canopyView(c, o, R, floor) {
   for (let L = 0; L < 4; L++) { const y = 470 + L * 150; c.fillStyle = cols[L]; for (let i = 0; i < 40; i++) { const x = X0 + i * 66 + R() * 40, r = 50 + R() * 40 + L * 22; circle(c, x, y + R() * 50, r); c.fill(); } c.fillRect(X0, y + 40, X1 - X0, Y1 - y); c.fillStyle = n ? 'rgba(10,20,30,.18)' : 'rgba(255,255,255,.14)'; c.fillRect(X0, y - 20, X1 - X0, 30);
     for (let i = 0; i < 14 + L * 4; i++) { const x = X0 + R() * (X1 - X0), yy = y + 30 + R() * 120; circle(c, x, yy, 22 + L * 8 + R() * 18); c.fillStyle = shade(cols[L], .12); c.fill(); } }
 }
+// ---------- cruise ship pieces (ship_deck, cabin, bridge, atrium, engine_room, ocean) ----------
+function seaBand(c, o, R, y0, y1) {
+  const n = o.time === 'night', ev = o.time === 'evening';
+  grad(c, y0, y1, n ? '#16284a' : ev ? '#c98a6a' : '#4a8fcc', n ? '#050b18' : ev ? '#34466e' : '#1c4c82');
+  if (n) { c.fillStyle = 'rgba(240,240,220,.28)'; for (let i = 0; i < 16; i++) { const yy = y0 + 8 + i * (y1 - y0) / 16, w = 30 + i * 9; c.fillRect(1550 - w / 2 + S(i * 2.3) * 20, yy, w, 3 + i * .3); } }
+  c.lineWidth = 3; for (let i = 0; i < 60; i++) { const f = Math.pow(R(), 1.5), yy = y0 + 8 + f * (y1 - y0 - 8), x = X0 + R() * (X1 - X0), w = 24 + f * 160; c.strokeStyle = n ? 'rgba(160,190,255,.2)' : 'rgba(255,255,255,.45)'; c.beginPath(); c.moveTo(x, yy); c.quadraticCurveTo(x + w / 2, yy - 4 - f * 6, x + w, yy); c.stroke(); }
+}
+function lifeboatShape(c, x, y, s, col = '#ff7a1a') {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.beginPath(); c.moveTo(-140, -40); c.quadraticCurveTo(-130, -104, -60, -108); c.lineTo(60, -108); c.quadraticCurveTo(130, -104, 140, -40); c.closePath(); fs(c, '#f4f1ea');
+  for (let i = -3; i <= 3; i++) rect(c, i * 34 - 11, -92, 22, 20, '#2b3a55', 6, 2);
+  c.beginPath(); c.moveTo(-165, -42); c.lineTo(165, -42); c.quadraticCurveTo(155, 28, 100, 36); c.lineTo(-100, 36); c.quadraticCurveTo(-155, 28, -165, -42); c.closePath(); fs(c, col);
+  c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(-150, -18, 300, 9); c.restore();
+}
+function shipSilhouette(c, x, y, s, ang) {
+  c.save(); c.translate(x, y); c.rotate(ang); c.scale(s, s);
+  pathPts(c, [[-520, -60], [480, -60], [560, -130], [600, -130], [520, 40], [-500, 40]]); fs(c, '#1c2433', 3);
+  c.fillStyle = '#c0392b'; c.fillRect(-500, 10, 1010, 14);
+  const deck = (y0, x0, x1, col) => { rect(c, x0, y0, x1 - x0, 46, col, 6, 3); for (let wx = x0 + 18; wx < x1 - 18; wx += 26) { c.fillStyle = (wx * 7 + y0) % 5 > 1 ? '#ffd77a' : '#3a4256'; c.fillRect(wx, y0 + 16, 12, 14); } };
+  deck(-106, -470, 430, '#eef1f4'); deck(-152, -420, 360, '#e6eaee'); deck(-198, -360, 280, '#dde2e8'); deck(-244, -260, 160, '#d4dae1');
+  rect(c, -80, -330, 90, 90, '#eef1f4', 10, 3); c.fillStyle = '#c0392b'; c.fillRect(-80, -330, 90, 22);
+  c.restore();
+}
+function lifeRing(c, x, y, r) { for (let i = 0; i < 8; i++) { c.beginPath(); c.arc(x, y, r, i * TAU / 8, (i + 1) * TAU / 8); c.arc(x, y, r * .55, (i + 1) * TAU / 8, i * TAU / 8, true); c.closePath(); c.fillStyle = i % 2 ? '#f4f1ea' : '#e0453a'; c.fill(); } c.lineWidth = 3; c.strokeStyle = O; circle(c, x, y, r); c.stroke(); circle(c, x, y, r * .55); c.stroke(); }
+function pipe(c, x0, y0, x1, y1, col, w = 34) { seg(c, x0, y0, x1, y1, '#1b1f22', w + 6); seg(c, x0, y0, x1, y1, col, w); seg(c, x0, y0 - (x1 !== x0 ? w * .25 : 0), x1, y1 - (x1 !== x0 ? w * .25 : 0), 'rgba(255,255,255,.18)', w * .2); }
 const ENV = {
   void: { floor: 1080, draw(c, o) { const col = o.col || '#2b2f45'; const g = c.createRadialGradient(960, 480, 100, 960, 540, 1500); g.addColorStop(0, shade(col, .25)); g.addColorStop(1, shade(col, -.35)); c.fillStyle = g; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0); } },
   studio: { floor: 860, draw(c, o) { const col = o.col || '#e9e3d6'; const g = c.createRadialGradient(960, 520, 100, 960, 540, 1400); g.addColorStop(0, shade(col, .2)); g.addColorStop(1, shade(col, -.25)); c.fillStyle = g; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0); } },
@@ -280,6 +305,66 @@ const ENV = {
     circle(c, 1500, 400, 230); fs(c, '#9aa3ad', 8); circle(c, 1500, 400, 170); fs(c, '#b8bfc7', 4); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; seg(c, 1500, 400, 1500 + Math.cos(a) * 120, 400 + Math.sin(a) * 120, '#5e6670', 14); } circle(c, 1500, 400, 40); fs(c, '#5e6670');
     rect(c, 180, 520, 900, 250, '#7a4b2c', 8, 3); rect(c, 180, 500, 900, 36, '#9a6a42', 6, 3); for (let x = 240; x < 1060; x += 200) rect(c, x, 300, 12, 210, '#c9a13a', 3, 2);
     tiles(c, '#d9cfb8', FLOOR, 180);
+  } },
+  ship_deck: { floor: 800, draw(c, o, R) {   // the open promenade deck: sea and sky behind a white railing, lifeboats hanging overhead
+    const n = o.time === 'night'; sky(c, o, 560); clouds(c, o, 80, 4, 5); sunMoon(c, o, 1550, 230); seaBand(c, o, R, 560, 800);
+    rect(c, X0, Y0, X1 - X0, 60 - Y0, '#e9edf1', 0, 3); c.fillStyle = '#cfd6de'; c.fillRect(X0, 40, X1 - X0, 20);
+    for (let i = 0; i < 6; i++) { const x = X0 + 180 + i * 470; seg(c, x - 150, 60, x - 150, 160, '#8d949c', 10); seg(c, x + 150, 60, x + 150, 160, '#8d949c', 10); seg(c, x - 150, 160, x - 120, 150, '#8d949c', 6); lifeboatShape(c, x, 250, 1); }
+    if (n) for (let x = X0; x < X1; x += 60) { circle(c, x + 30, 70 + Math.abs(S(x * .01)) * 22, 7); c.fillStyle = '#ffe9a8'; c.fill(); }
+    for (let x = X0 + 20; x < X1; x += 96) seg(c, x, 640, x, 800, '#f4f1ea', 9);
+    for (const y of [690, 740]) seg(c, X0, y, X1, y, '#f4f1ea', 7);
+    rect(c, X0, 626, X1 - X0, 22, '#a0703f', 8, 3); lifeRing(c, 1720, 720, 58);
+    floorBoards(c, '#b98a5a', 800);
+  } },
+  cabin: { draw(c, o, R) {   // a cruise cabin: wood panels, two brass portholes with the sea outside, a warm lamp
+    wall(c, '#efe3cc'); rect(c, X0, 520, X1 - X0, 240, '#8a5a3b', 0, 2); c.strokeStyle = 'rgba(40,20,10,.25)'; c.lineWidth = 3; for (let x = X0; x < X1; x += 160) { c.beginPath(); c.moveTo(x, 520); c.lineTo(x, FLOOR); c.stroke(); }
+    for (const x of [520, 1400]) { c.save(); circle(c, x, 320, 100); c.clip(); sky(c, o, 340); seaBand(c, o, R, 340, 440); c.restore(); c.lineWidth = 26; c.strokeStyle = '#c9a24a'; circle(c, x, 320, 110); c.stroke(); c.lineWidth = 3; c.strokeStyle = O; circle(c, x, 320, 124); c.stroke(); circle(c, x, 320, 97); c.stroke(); for (let i = 0; i < 8; i++) { circle(c, x + Math.cos(i * TAU / 8) * 111, 320 + Math.sin(i * TAU / 8) * 111, 5); c.fillStyle = '#8a6a2a'; c.fill(); } }
+    frame(c, 880, 200, 160, 130, '#e0a24a', 2);
+    for (const x of [200, 1720]) { const g = c.createRadialGradient(x, 300, 10, x, 300, 260); g.addColorStop(0, 'rgba(255,214,140,.55)'); g.addColorStop(1, 'rgba(255,214,140,0)'); c.fillStyle = g; c.fillRect(x - 260, 40, 520, 520); rect(c, x - 30, 270, 60, 60, '#f6e2b8', 20, 3); }
+    grad(c, FLOOR, Y1, '#2f4a7a', '#1f3358'); for (let i = 0; i < 60; i++) { circle(c, X0 + R() * (X1 - X0), FLOOR + 20 + R() * (Y1 - FLOOR), 5); c.fillStyle = 'rgba(224,180,90,.35)'; c.fill(); }
+    baseboard(c, FLOOR, '#6b4a33');
+  } },
+  bridge: { draw(c, o, R) {   // the ship's bridge: a wall of windows onto the sea, consoles with radar screens. o.alarm = red light
+    grad(c, Y0, FLOOR, '#1a2333', '#232e42');
+    for (let i = 0; i < 6; i++) { const x = X0 + 40 + i * 430; c.save(); rrect(c, x, 60, 400, 400, 8); c.clip(); sky(c, o, 330); seaBand(c, o, R, 330, 460); c.restore(); rrect(c, x, 60, 400, 400, 8); c.lineWidth = 16; c.strokeStyle = '#0e1420'; c.stroke(); }
+    rect(c, X0, 500, X1 - X0, 200, '#2b3546', 10, 3); rect(c, X0, 486, X1 - X0, 30, '#3a465a', 6, 3);
+    for (let i = 0; i < 8; i++) { const x = X0 + 90 + i * 320; rect(c, x, 530, 210, 120, '#06121a', 8, 3);
+      if (i % 3 === 0) { for (const r of [20, 38, 54]) { circle(c, x + 105, 590, r); c.lineWidth = 2; c.strokeStyle = 'rgba(80,255,140,.6)'; c.stroke(); } seg(c, x + 105, 590, x + 150, 560, 'rgba(120,255,160,.9)', 3); }
+      else if (i % 3 === 1) { c.strokeStyle = 'rgba(90,200,255,.8)'; c.lineWidth = 3; c.beginPath(); for (let k = 0; k < 9; k++) c.lineTo(x + 15 + k * 22, 620 - R() * 60); c.stroke(); }
+      else { for (let k = 0; k < 4; k++) { c.fillStyle = ['#ffb020', '#5ee35a', '#5aa9ff', '#ff5a4f'][k]; c.fillRect(x + 20, 545 + k * 24, 40 + R() * 120, 12); } }
+      for (let k = 0; k < 5; k++) { circle(c, x + 20 + k * 40, 675, 8); c.fillStyle = ['#ff5a4f', '#ffd23f', '#5ee35a'][k % 3]; c.fill(); } }
+    if (o.alarm) { const g = c.createRadialGradient(960, 0, 50, 960, 200, 1200); g.addColorStop(0, 'rgba(255,40,30,.35)'); g.addColorStop(1, 'rgba(255,40,30,0)'); c.fillStyle = g; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0); }
+    grad(c, 700, Y1, '#3a4252', '#262c38');
+  } },
+  atrium: { draw(c, o, R) {   // the ship's grand atrium: gold balconies, columns, a glass lift, a chandelier, a red carpet
+    grad(c, Y0, FLOOR, '#f3e3c3', '#e2c493');
+    for (const y of [60, 300]) { c.fillStyle = 'rgba(120,80,30,.12)'; c.fillRect(X0, y + 34, X1 - X0, 120); rect(c, X0, y, X1 - X0, 34, '#d8b26a', 0, 3); for (let x = X0; x < X1; x += 40) seg(c, x, y + 34, x, y + 110, 'rgba(160,120,50,.55)', 4); seg(c, X0, y + 110, X1, y + 110, '#c9a35a', 8); }
+    for (const x of [60, 640, 1280, 1860]) { rect(c, x - 34, Y0, 68, FLOOR - Y0, '#f6ecd8', 4, 3); rect(c, x - 50, 440, 100, 30, '#d8b26a', 4, 3); }
+    for (const x of [360, 1560]) { rect(c, x - 60, Y0, 120, FLOOR - Y0 - 20, 'rgba(150,205,235,.45)', 10, 3); rect(c, x - 52, 250, 104, 150, 'rgba(230,245,255,.6)', 8, 2); }
+    const g = c.createRadialGradient(960, 60, 20, 960, 60, 420); g.addColorStop(0, 'rgba(255,240,190,.8)'); g.addColorStop(1, 'rgba(255,240,190,0)'); c.fillStyle = g; c.fillRect(540, Y0, 840, 520);
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 10 - r * 2; i++) { const x = 960 + (i - (9 - r * 2) / 2) * 36, y = -20 + r * 46; seg(c, x, y - 40, x, y, 'rgba(160,120,50,.6)', 2); circle(c, x, y + 8, 10); c.fillStyle = '#fff6d8'; c.fill(); }
+    grad(c, FLOOR, Y1, '#f1e8da', '#d6c6ad'); pathPts(c, [[760, FLOOR], [1160, FLOOR], [1420, Y1], [500, Y1]]); fs(c, '#a3242e', 3); pathPts(c, [[790, FLOOR], [1130, FLOOR], [1380, Y1], [540, Y1]]); c.lineWidth = 6; c.strokeStyle = '#d8b26a'; c.stroke();
+    baseboard(c, FLOOR, '#c9a35a');
+  } },
+  engine_room: { draw(c, o, R) {   // pipes, valves, gauges and two huge engines; o.alarm = red light
+    grad(c, Y0, FLOOR, '#3b4a48', '#2a3533');
+    pipe(c, X0, 40, X1, 40, '#8f9a96', 40); pipe(c, X0, 120, X1, 120, '#b35a3a', 30); pipe(c, X0, 190, X1, 190, '#c9a23a', 22);
+    for (const x of [300, 820, 1100, 1640]) { pipe(c, x, Y0, x, FLOOR, '#7d8884', 30); circle(c, x, 260 + (x % 3) * 40, 34); fs(c, '#d63a2a'); for (let k = 0; k < 4; k++) seg(c, x, 260 + (x % 3) * 40, x + Math.cos(k * 1.57) * 30, 260 + (x % 3) * 40 + Math.sin(k * 1.57) * 30, '#7a1a12', 5); }
+    for (const x of [X0 + 120, 1360]) { rect(c, x, 380, 560, 380, '#5b6966', 14, 4); for (let k = 0; k < 6; k++) rect(c, x + 30 + k * 86, 420, 60, 140, '#46524f', 6, 2); rect(c, x + 30, 600, 500, 40, '#e0b43a', 4, 2); c.fillStyle = '#1b1f22'; for (let k = 0; k < 10; k++) { c.beginPath(); c.moveTo(x + 40 + k * 50, 600); c.lineTo(x + 64 + k * 50, 600); c.lineTo(x + 44 + k * 50, 640); c.lineTo(x + 20 + k * 50, 640); c.fill(); } }
+    for (const x of [960, 1080]) { circle(c, x, 330, 46); fs(c, '#f4f1ea', 4); seg(c, x, 330, x + 28, 300, '#d63a2a', 5); }
+    if (o.alarm) { const g = c.createRadialGradient(960, 0, 50, 960, 200, 1200); g.addColorStop(0, 'rgba(255,40,30,.4)'); g.addColorStop(1, 'rgba(255,40,30,0)'); c.fillStyle = g; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0); }
+    grad(c, FLOOR, Y1, '#4a5452', '#2e3533'); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 3; for (let x = X0; x < X1; x += 60) { c.beginPath(); c.moveTo(x, FLOOR); c.lineTo(x + (x - 960) * .4, Y1); c.stroke(); }
+  } },
+  ship_corridor: { draw(c, o, R) {   // a long cabin corridor: cream walls, numbered cabin doors, brass handrail, patterned carpet
+    wall(c, o.wall || '#efe5d0'); for (let x = X0 + 60; x < X1; x += 360) { rect(c, x, 200, 150, 560, '#8a5a3b', 6, 3); rect(c, x + 14, 214, 122, 532, '#9c6a46', 4, 2); circle(c, x + 120, 500, 9); c.fillStyle = '#d8b26a'; c.fill(); rect(c, x + 35, 150, 80, 36, '#d8b26a', 6, 2); text(c, String(7100 + ((x - X0) / 360 | 0) * 2), x + 75, 170, 22, '#3a2a10', null, 0, 'Poppins', 700); }
+    for (let x = X0 + 240; x < X1; x += 360) { const g = c.createRadialGradient(x, 120, 5, x, 120, 160); g.addColorStop(0, 'rgba(255,224,160,.6)'); g.addColorStop(1, 'rgba(255,224,160,0)'); c.fillStyle = g; c.fillRect(x - 160, Y0, 320, 400); rect(c, x - 24, 100, 48, 30, '#f6e2b8', 10, 2); }
+    seg(c, X0, 560, X1, 560, '#c9a24a', 12); grad(c, FLOOR, Y1, '#7a2230', '#55161f'); c.strokeStyle = 'rgba(216,178,106,.35)'; c.lineWidth = 4; for (let i = 0; i < 6; i++) { const yy = FLOOR + 30 + i * 80; c.beginPath(); c.moveTo(X0, yy); c.lineTo(X1, yy); c.stroke(); }
+    baseboard(c, FLOOR, '#6b4a33');
+  } },
+  ocean: { floor: 820, draw(c, o, R) {   // open sea from a lifeboat; the ship far away, listing (o.list degrees, o.ship=0 hides it)
+    sky(c, o, 520); clouds(c, o, 60, 4, 8); sunMoon(c, o, 1550, 150);
+    if (String(o.ship) !== '0') shipSilhouette(c, 520, 560, .55, (parseFloat(o.list) || 14) * Math.PI / 180);
+    seaBand(c, o, R, 520, Y1);
   } },
   airplane: { floor: 860, draw(c, o, R) {
     grad(c, Y0, Y1, '#e6e9ee', '#cdd3db'); c.save(); c.beginPath(); c.ellipse(960, 300, 1400, 520, 0, Math.PI, 0); c.fillStyle = '#f1f3f6'; c.fill(); c.restore();

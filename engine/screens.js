@@ -104,7 +104,7 @@ function frame(ctx, o, b) {
 function glass(ctx, o, b) {
   const d = b.d; rrect(ctx, b.x0, b.y0, b.w, b.h, d.r);
   if (o.device === 'card' && WIS.THEME && WIS.THEME.title === 'neon') { ctx.save(); ctx.shadowColor = WIS.THEME.glow; ctx.shadowBlur = 30; ctx.lineWidth = 6; ctx.strokeStyle = o.border || WIS.THEME.glow; ctx.stroke(); ctx.stroke(); ctx.restore(); }
-  else if (o.device === 'card' || o.device === 'half') { ctx.lineWidth = 5; ctx.strokeStyle = o.device === 'card' ? (o.border || (WIS.THEME && WIS.THEME.title === 'prison' ? '#16161a' : YEL)) : 'rgba(255,255,255,.9)'; ctx.stroke(); }
+  else if (o.device === 'card' || o.device === 'half') { ctx.lineWidth = 5; ctx.strokeStyle = o.device === 'card' ? (o.border || (WIS.THEME && WIS.THEME.title === 'prison' ? '#16161a' : WIS.THEME && WIS.THEME.title === 'ship' ? '#ff8a1f' : YEL)) : 'rgba(255,255,255,.9)'; ctx.stroke(); }
   if (o.device === 'phone') { rrect(ctx, b.cx - 60, b.y0 + 14, 120, 30, 15); ctx.fillStyle = '#0b0b0f'; ctx.fill(); }
   const g = ctx.createLinearGradient(b.x0, b.y0, b.x0 + b.w, b.y0 + b.h); g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(.35, 'rgba(255,255,255,0)'); ctx.save(); rrect(ctx, b.x0, b.y0, b.w, b.h, d.r); ctx.clip(); ctx.fillStyle = g; ctx.fillRect(b.x0, b.y0, b.w, b.h); ctx.restore();
 }
@@ -121,6 +121,7 @@ function inset(ctx, o, lt, sc, p) {
   const pz = WIS.THEME && WIS.THEME.title === 'prison';
   const nz = WIS.THEME && WIS.THEME.title === 'neon';
   if (card && nz) { ctx.fillStyle = '#1c0c30'; ctx.fillRect(b.x0, b.y0, b.w, 70); const ht = String(o.text).toUpperCase(); text(ctx, ht, b.cx, b.y0 + 38, fitText(ctx, ht, b.w - 60, 34, 'Poppins', 700), WIS.THEME.glow, null, 0, 'Poppins', 700); }
+  else if (card && WIS.THEME && WIS.THEME.title === 'ship') { ctx.fillStyle = '#0f2440'; ctx.fillRect(b.x0, b.y0, b.w, 70); ctx.fillStyle = '#ff8a1f'; ctx.fillRect(b.x0, b.y0 + 64, b.w, 6); const ht = String(o.text).toUpperCase(); text(ctx, ht, b.cx, b.y0 + 38, fitText(ctx, ht, b.w - 60, 40, 'Anton', 400), '#ffffff', null, 0, 'Anton', 400); }
   else if (card) { ctx.fillStyle = pz ? '#2b2f35' : '#12142a'; ctx.fillRect(b.x0, b.y0, b.w, 70); const ht = String(o.text).toUpperCase(); text(ctx, ht, b.cx, b.y0 + 38, fitText(ctx, ht, b.w - 60, pz ? 40 : 34, pz ? 'Anton' : 'Poppins', pz ? 400 : 700), pz ? WIS.THEME.accent : YEL, null, 0, pz ? 'Anton' : 'Poppins', pz ? 400 : 700); }
   if (o.device === 'half' && o.text) { ctx.font = '700 34px Poppins'; const tw = ctx.measureText(String(o.text).toUpperCase()).width + 44; rrect(ctx, b.x0 + 24, b.y0 + 24, tw, 54, 27); ctx.fillStyle = 'rgba(10,12,24,.75)'; ctx.fill(); text(ctx, String(o.text).toUpperCase(), b.x0 + 46, b.y0 + 52, 34, '#fff', null, 0, 'Poppins', 700, 'left'); }
   ctx.restore(); glass(ctx, o, b); ctx.restore();

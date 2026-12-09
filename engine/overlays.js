@@ -39,6 +39,21 @@ function padlock(ctx, lt) { ctx.save(); const open = clamp((lt - .9) / .3); ctx.
   rrect(ctx, -62, -14, 124, 92, 12); ctx.fillStyle = '#f08a24'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#16161a'; ctx.stroke(); circle(ctx, 0, 22, 12); ctx.fillStyle = '#16161a'; ctx.fill(); ctx.fillRect(-5, 22, 10, 30); ctx.restore(); }
 // the prison title / chapter card: bars drop over the scene, a searchlight sweeps, a riveted steel slab with hazard tape,
 // a stencil headline and a red rubber stamp. Headline = text (the chapter's name), stamp = kicker (CHAPTER 2, 14 MONTHS EARLIER)
+function shipTitle(ctx, o, lt) {   // a chapter card for sea stories: a navy plate bobbing on waves, a life ring, white stencil headline
+  const sway = Math.sin(lt * 1.5) * .018, bob = Math.sin(lt * 1.9) * 8;
+  ctx.save(); const sea = ctx.createLinearGradient(0, H * .62, 0, H); sea.addColorStop(0, 'rgba(20,70,130,.0)'); sea.addColorStop(1, 'rgba(8,30,64,.85)'); ctx.fillStyle = sea; ctx.fillRect(0, H * .62, W, H * .38);
+  ctx.strokeStyle = 'rgba(200,230,255,.35)'; ctx.lineWidth = 4; for (let r = 0; r < 5; r++) { ctx.beginPath(); for (let x = 0; x <= W; x += 24) { const y = H * .74 + r * 60 + Math.sin(x * .01 + lt * 2 + r) * 10; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); } ctx.restore();
+  const e = EASE.back(clamp(lt / .5)); if (e <= 0) return; ctx.save(); ctx.translate(960, 520 + bob); ctx.rotate(sway); ctx.scale(.85 + .15 * e, .85 + .15 * e); ctx.globalAlpha *= clamp(lt / .3);
+  const cw = 1240, ch = 520, x0 = -cw / 2, y0 = -ch / 2 + 40; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 20; rrect(ctx, x0, y0, cw, ch, 26); ctx.fillStyle = '#0f2440'; ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.lineWidth = 8; ctx.strokeStyle = '#f4f1ea'; ctx.stroke(); rrect(ctx, x0 + 18, y0 + 18, cw - 36, ch - 36, 18); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,138,31,.8)'; ctx.stroke();
+  ctx.save(); ctx.translate(0, y0); ctx.rotate(lt * .6); for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.arc(0, 0, 96, i * Math.PI / 4, (i + 1) * Math.PI / 4); ctx.arc(0, 0, 54, (i + 1) * Math.PI / 4, i * Math.PI / 4, true); ctx.closePath(); ctx.fillStyle = i % 2 ? '#f4f1ea' : '#e0453a'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1b1f'; ctx.stroke(); } ctx.restore();
+  const head = String(o.text || o.kicker || '').toUpperCase(), sub = o.text ? String(o.kicker || '').toUpperCase() : '';
+  const words = head.split(' '); let lines = [head]; if (head.length > 22) { const mid = Math.ceil(words.length / 2); lines = [words.slice(0, mid).join(' '), words.slice(mid).join(' ')]; }
+  const sz = Math.min(...lines.map(l => fitText(ctx, l, cw - 160, lines.length > 1 ? 100 : 136, 'Anton', 400)));
+  lines.forEach((l, i) => text(ctx, l, 0, y0 + ch / 2 + 20 + (i - (lines.length - 1) / 2) * sz * 1.08, sz, '#ffffff', '#06111f', 10, 'Anton', 400));
+  if (sub) { ctx.font = '400 40px Anton'; const tw = ctx.measureText(sub).width + 60; rrect(ctx, -tw / 2, y0 + ch - 92, tw, 60, 30); ctx.fillStyle = '#ff8a1f'; ctx.fill(); text(ctx, sub, 0, y0 + ch - 61, 40, '#1b1b1f', null, 0, 'Anton', 400); }
+  ctx.restore();
+}
 function prisonTitle(ctx, o, lt, k) {
   const sweep = ((lt * .35) % 1.4) - .2; const sx = sweep * W; const g = ctx.createRadialGradient(sx, -200, 40, sx, 500, 900); g.addColorStop(0, 'rgba(235,245,255,.28)'); g.addColorStop(1, 'rgba(235,245,255,0)');
   ctx.save(); ctx.beginPath(); ctx.moveTo(sx - 40, -200); ctx.lineTo(sx + 40, -200); ctx.lineTo(sx + 420, H); ctx.lineTo(sx - 420, H); ctx.closePath(); ctx.fillStyle = g; ctx.fill(); ctx.restore();
@@ -114,6 +129,7 @@ const OV = {
     const tb = TB.getContext('2d'); tb.filter = 'blur(6px) brightness(.62) saturate(1.2)'; tb.drawImage(ctx.canvas, 0, 0, W / 4, H / 4); tb.filter = 'none';
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = k; ctx.drawImage(TB, 0, 0, W, H);
     if (TH() && TH().title === 'prison') { prisonTitle(ctx, o, lt, k); ctx.restore(); return; }
+    if (TH() && TH().title === 'ship') { shipTitle(ctx, o, lt); ctx.restore(); return; }
     if (NEON()) { neonTitle(ctx, o, lt); ctx.restore(); return; }
     for (let i = 0; i < 26; i++) { const r = ((i * 7919) % 997) / 997, q = ((i * 104729) % 991) / 991; circle(ctx, r * W, (q * H - lt * 18 * (1 + r)) % H + (q * H - lt * 18 * (1 + r) < 0 ? H : 0), 1.5 + r * 2.5); ctx.fillStyle = `rgba(255,220,160,${.25 + q * .4})`; ctx.fill(); }
     const e = EASE.back(clamp(lt / .5)), s2 = .9 + .1 * e; ctx.translate(960, 500); ctx.scale(s2, s2);

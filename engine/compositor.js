@@ -60,6 +60,7 @@ function film(ctx, frame) {
 const THEMES = {
   prison: { title: 'prison', accent: '#ff8c1a', font: 'Anton' },
   neon: { title: 'neon', accent: '#ffd21f', glow: '#ff2bd6', glow2: '#2ee6ff', font: 'Poppins' },
+  ship: { title: 'ship', accent: '#ff8a1f', navy: '#0f2440', font: 'Anton' },
 };
 // ---------- HUD: the chapter you are in, as a small pill top left (not over its own title card) ----------
 function hud(ctx, sc, t) {
@@ -72,6 +73,13 @@ function hud(ctx, sc, t) {
     ctx.fillStyle = 'rgba(30,33,38,.9)'; ctx.fillRect(52, 44, w, 62); ctx.lineWidth = 3; ctx.strokeStyle = '#7d848c'; ctx.strokeRect(52, 44, w, 62);
     ctx.save(); ctx.beginPath(); ctx.rect(52, 44, 22, 62); ctx.clip(); ctx.fillStyle = '#f2c230'; ctx.fillRect(52, 44, 22, 62); ctx.fillStyle = '#16161a'; for (let y = 30; y < 120; y += 22) { ctx.beginPath(); ctx.moveTo(52, y); ctx.lineTo(74, y - 14); ctx.lineTo(74, y - 3); ctx.lineTo(52, y + 11); ctx.fill(); } ctx.restore();
     text(ctx, kick, 90, 77, 30, WIS.THEME.accent, null, 0, 'Anton', 400, 'left'); text(ctx, label, 112 + w1, 78, 24, '#d9dde2', null, 0, 'Anton', 400, 'left');
+    ctx.restore(); return;
+  }
+  if (WIS.THEME && WIS.THEME.title === 'ship') {   // a navy deck plate with a red-and-white life-ring stripe
+    ctx.font = '400 30px Anton'; const w1 = ctx.measureText(kick).width; ctx.font = '400 24px Anton'; const w2 = ctx.measureText(label).width; const w = w1 + w2 + 100;
+    rrect(ctx, 52, 44, w, 62, 10); ctx.fillStyle = 'rgba(15,36,64,.92)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#f4f1ea'; ctx.stroke();
+    ctx.save(); rrect(ctx, 52, 44, 26, 62, 10); ctx.clip(); for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#f4f1ea' : '#e0453a'; ctx.fillRect(52, 44 + i * 15.5, 26, 15.5); } ctx.restore();
+    text(ctx, kick, 94, 77, 30, WIS.THEME.accent, null, 0, 'Anton', 400, 'left'); text(ctx, label, 116 + w1, 78, 24, '#ffffff', null, 0, 'Anton', 400, 'left');
     ctx.restore(); return;
   }
   if (WIS.THEME && WIS.THEME.title === 'neon') {   // a dark glass pill with a glowing pink tube around it
