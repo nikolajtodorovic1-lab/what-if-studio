@@ -355,7 +355,7 @@ def run(script_path, project_dir):
             loc_t = toks(parts[0]); sc = {'location': loc_t[0], 'lines': [], 'src': ln}
             for t in loc_t[1:]:
                 k, v = kv(t)
-                if k in ('wall', 'col', 'text', 'board', 'planet', 'px', 'py', 'pr', 'screen', 'open', 'alarm', 'list', 'ship'): sc.setdefault('env', {})[k] = v
+                if k in ('wall', 'col', 'text', 'board', 'planet', 'px', 'py', 'pr', 'screen', 'open', 'alarm', 'list', 'ship', 'code', 'police', 'stairs', 'view'): sc.setdefault('env', {})[k] = v
                 elif k: sc[k] = v
                 elif t in TIME_WORDS: sc['time'] = t
                 elif t in C['lighting']: sc['lighting'] = t

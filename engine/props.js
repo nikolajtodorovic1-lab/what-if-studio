@@ -64,7 +64,9 @@ const P = {
   cloud: (c, p) => { const y = -(p.h || 1.5); for (const [x, yy, r] of [[-.15, 0, .12], [0, -.06, .16], [.15, 0, .12]]) { circle(c, x, y + yy, r); fs(c, p.col || '#ffffff', 0); } },
   // ---------- jungle / survival ----------
   log: (c, p) => { const k = p.col || '#7a5236'; box(c, -.44, -.2, .88, .2, k, .1); ellipse(c, .42, -.1, .05, .1); fs(c, '#c9a070'); ellipse(c, .42, -.1, .025, .05); fs(c, '#a07a4a', .004); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = .006; for (const y of [-.15, -.07]) { c.beginPath(); c.moveTo(-.38, y); c.lineTo(.3, y); c.stroke(); } ellipse(c, -.2, -.2, .09, .025, .2); fs(c, '#5fae58', .004); },
-  plane_seat: (c, p) => { const k = p.col || '#2f4f8a'; c.save(); c.scale(p.dir || 1, 1); c.rotate(p.tilt || 0); box(c, -.17, -.62, .09, .44, shade(k, -.08), .03); box(c, -.16, -.68, .08, .12, '#f4f6f8', .02); box(c, -.15, -.25, .33, .07, k, .03); box(c, -.12, -.18, .03, .18, '#777'); box(c, .12, -.18, .03, .18, '#777'); box(c, -.04, -.35, .22, .025, '#555', .01); c.restore(); },
+  plane_seat: (c, p) => { const k = p.col || '#2f4f8a'; c.save(); c.scale(p.dir || 1, 1); c.rotate(p.tilt || 0);   // airline seat: tall padded back, white headrest cover, cushion, armrest, rail legs
+    box(c, -.24, -.86, .14, .66, shade(k, -.1), .06); box(c, -.23, -.88, .12, .17, '#f4f6f8', .04); box(c, -.22, -.28, .44, .1, k, .04); box(c, -.2, -.19, .4, .04, shade(k, -.25), .02);
+    box(c, -.1, -.42, .3, .035, '#6b7584', .015); box(c, -.16, -.15, .035, .15, '#7a828e'); box(c, .14, -.15, .035, .15, '#7a828e'); box(c, -.2, -.02, .42, .025, '#5b6472', .01); c.restore(); },
   leaf_bed: (c) => { for (let i = 0; i < 6; i++) { c.save(); c.translate(-.5 + i * .2, -.03); c.rotate(i % 2 ? .18 : -.18); ellipse(c, 0, 0, .19, .05); fs(c, ['#4f9d4a', '#3f8a44', '#5fae58'][i % 3]); c.restore(); } },
   campfire: (c, p, t) => {
     if (p.smoke) { const top = p.smoke === true ? 2.8 : +p.smoke; for (let i = 0; i < 10; i++) { const ph = (t * .22 + i / 10) % 1, y = -.35 - ph * top, x = S(ph * 5 + i) * .12 * ph + ph * .25, r = .08 + ph * .4; circle(c, x, y, r); c.fillStyle = `rgba(215,215,210,${(.75 * (1 - ph)).toFixed(3)})`; c.fill(); } }

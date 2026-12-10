@@ -18,7 +18,7 @@ function timeOf(v, sc, d = 0) {
 }
 // ---------- backdrop: drawn once at half resolution, blurred, cached across scenes ----------
 function backdrop(scene, story) {
-  const env = WIS.ENV[scene.location] || WIS.ENV.void; const o = Object.assign({ time: scene.time || 'day' }, scene.env || {});
+  const env = WIS.ENV[scene.location] || WIS.ENV.void; const o = Object.assign({ time: scene.time || 'day', lighting: scene.lighting, extras: scene.location === 'airplane' ? scene.extras : undefined }, scene.env || {});
   const blur = num(scene.blur, num((story.config || {}).bgBlur, 6));
   const key = JSON.stringify([scene.location, o, blur]);
   if (bgCache.has(key)) return bgCache.get(key);
@@ -104,7 +104,7 @@ function autoSeats(sc, tracks) {
       return;
     }
     if (!tr.a.seat && (sc.sit === 'ground' || (sc.sit !== 'seat' && SIT_GROUND.has(sc.location)))) { tr.ground = true; return; }
-    const type = tr.a.seat || (sc.location === 'crash_site' ? 'plane_seat' : WILD.has(sc.location) ? 'log' : OUTDOOR.has(sc.location) ? 'bench' : DESKY.has(sc.location) ? 'office_chair' : 'chair');
+    const type = tr.a.seat || (sc.location === 'crash_site' || sc.location === 'airplane' ? 'plane_seat' : WILD.has(sc.location) ? 'log' : OUTDOOR.has(sc.location) ? 'bench' : DESKY.has(sc.location) ? 'office_chair' : 'chair');
     sc.props.push({ type, x: x + off, z: tr.z + .02, dir: fdir, scale: k, auto: true });
   });
 }
@@ -118,12 +118,14 @@ const EXTRA_LOOK = {
 const PALETTE = ['#e5577a', '#f08a24', '#5aa469', '#8b5cf6', '#e9c46a', '#2a9d8f', '#c0504d', '#7a8b99', '#f4a261', '#577590'];
 function extrasOf(sc, story) {
   const n = Math.round(num(sc.extras, 0)); if (!n) return [];
+  if (sc.location === 'airplane' && (sc.env || {}).view !== 'side') return [];   // the aisle view draws its own seated passengers
   const R = rng(hashStr((sc.id || '') + sc.location + n)); const looks = EXTRA_LOOK[sc.location];
   const busy = ['idle', 'talk', 'look', 'phone', 'think', 'nod', 'idle', 'talk', 'drink', 'wave'];
   const out = [];
   for (let i = 0; i < n; i++) {
     const z = .45 + R() * .45, x = .06 + (i + R() * .8) / n * .88; const L = looks ? looks[Math.floor(R() * looks.length)] : [['tshirt', 'hoodie', 'sweater', 'jacket', 'dress', 'shirt'][Math.floor(R() * 6)]];
     const a = { id: 'extra' + i, x, z, dir: R() < .5 ? -1 : 1, do: busy[Math.floor(R() * busy.length)], outfit: L[0], col: L[1] || PALETTE[Math.floor(R() * PALETTE.length)], hair: R() < .35 ? ['long', 'bun', 'ponytail', 'curly', 'spiky'][Math.floor(R() * 5)] : undefined };
+    if (sc.location === 'airplane') { a.do = ['sit', 'sit_talk', 'sit_phone', 'sit_read', 'sit', 'sit_think'][Math.floor(R() * 6)]; a.dir = 1; a.seat = 'plane_seat'; out.push(a); continue; }   // passengers sit in their rows
     if (R() < .3) { const to = clamp(x + (R() < .5 ? -1 : 1) * (.25 + R() * .3), .02, .98); a.do = 'idle'; a.actions = [{ at: R() * 1.5, do: 'walk', to }]; a.dir = Math.sign(to - x) || 1; }
     out.push(a);
   }

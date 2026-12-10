@@ -10,6 +10,7 @@ const fs = (c, f, lw = 3) => fillStroke(c, f, lw, O);
 const rect = (c, x, y, w, h, f, r = 0, lw = 0) => { rrect(c, x, y, w, h, r); fillStroke(c, f, lw, O); };
 const S = Math.sin;
 function grad(c, y0, y1, a, b, x0 = X0, x1 = X1) { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(x0, y0, x1 - x0, y1 - y0); }
+function num0(v) { const n = parseFloat(v); return isFinite(n) ? n : 0; }
 function skyCols(o) { return o.time === 'night' ? ['#0d1633', '#28386b'] : o.time === 'evening' ? ['#ff9a5c', '#ffd59a'] : ['#6fb7f0', '#cfe9fb']; }
 function sky(c, o, y1 = FLOOR) { const [a, b] = skyCols(o); grad(c, Y0, y1, a, b); if (o.time === 'night') { const R = rng(9); c.fillStyle = '#fff'; for (let i = 0; i < 160; i++) { circle(c, X0 + R() * (X1 - X0), Y0 + R() * (y1 - Y0) * .8, R() * 2.2 + .5); c.fill(); } } }
 function clouds(c, o, y = 140, n = 6, seed = 3) { if (o.time === 'night') return; const R = rng(seed); for (let i = 0; i < n; i++) { const x = X0 + (i + R() * .6) * (X1 - X0) / n, yy = y + R() * 160, s = 50 + R() * 50; c.fillStyle = 'rgba(255,255,255,.92)'; for (const [dx, dy, r] of [[-1.1, .2, .7], [-.4, -.2, 1], [.4, -.05, .85], [1.1, .25, .6]]) { circle(c, x + dx * s, yy + dy * s, r * s); c.fill(); } } }
@@ -366,11 +367,94 @@ const ENV = {
     if (String(o.ship) !== '0') shipSilhouette(c, 520, 560, .55, (parseFloat(o.list) || 14) * Math.PI / 180);
     seaBand(c, o, R, 520, Y1);
   } },
-  airplane: { floor: 860, draw(c, o, R) {
-    grad(c, Y0, Y1, '#e6e9ee', '#cdd3db'); c.save(); c.beginPath(); c.ellipse(960, 300, 1400, 520, 0, Math.PI, 0); c.fillStyle = '#f1f3f6'; c.fill(); c.restore();
-    for (let x = 80; x < 1900; x += 330) { rect(c, x, 220, 130, 170, '#b8bfc7', 60, 4); c.save(); rrect(c, x + 14, 234, 102, 142, 50); c.clip(); const [a, b] = skyCols(o); grad(c, 234, 376, a, b, x, x + 130); clouds(c, o, 300, 1, x); c.restore(); }
-    for (let x = -100; x < 2100; x += 330) { rect(c, x, 470, 200, 330, '#2f4f8a', 30, 3); rect(c, x + 10, 470, 180, 70, '#f4f6f8', 20, 0); rect(c, x - 20, 700, 240, 70, '#284579', 20, 3); }
-    grad(c, 840, Y1, '#5c6675', '#46505d');
+  cockpit: { floor: 880, draw(c, o, R) {   // a jet cockpit: angled windows onto the sky, glowing screens, throttles. o.alarm = red light
+    grad(c, Y0, Y1, '#1b1f27', '#11141a');
+    c.save(); c.beginPath(); c.moveTo(X0 + 60, 90); c.lineTo(900, 60); c.lineTo(900, 430); c.lineTo(X0 + 180, 470); c.closePath(); c.moveTo(1020, 60); c.lineTo(X1 - 60, 90); c.lineTo(X1 - 180, 470); c.lineTo(1020, 430); c.closePath(); c.clip(); sky(c, o, 470); clouds(c, o, 230, 5, 4); c.restore();
+    c.strokeStyle = '#2a303b'; c.lineWidth = 26; c.beginPath(); c.moveTo(X0 + 60, 90); c.lineTo(900, 60); c.lineTo(900, 430); c.lineTo(X0 + 180, 470); c.closePath(); c.moveTo(1020, 60); c.lineTo(X1 - 60, 90); c.lineTo(X1 - 180, 470); c.lineTo(1020, 430); c.closePath(); c.stroke();
+    rect(c, X0, Y0, X1 - X0, 50, '#262b34', 0, 0); for (let x = 300; x < 1700; x += 60) { circle(c, x, 28, 7); c.fillStyle = ['#ffb020', '#d9dee6', '#5ee35a'][(x / 60 | 0) % 3]; c.fill(); }
+    rect(c, X0, 470, X1 - X0, 60, '#2b303a', 20, 3); rect(c, X0, 520, X1 - X0, 260, '#22262e', 6, 3);
+    for (let i = 0; i < 6; i++) { const x = X0 + 160 + i * 380; rect(c, x, 555, 200, 170, '#05080d', 10, 3);
+      if (i % 2 === 0) { c.save(); rrect(c, x + 10, 565, 180, 150, 6); c.clip(); grad(c, 565, 640, '#2f7fe0', '#2f7fe0'); grad(c, 640, 715, '#8a5a2b', '#8a5a2b'); seg(c, x + 10, 640, x + 190, 640, '#fff', 3); seg(c, x + 70, 640, x + 130, 640, '#ffd23f', 6); c.restore(); }
+      else { c.strokeStyle = 'rgba(90,230,255,.85)'; c.lineWidth = 3; c.beginPath(); c.arc(x + 100, 650, 55, Math.PI * 1.05, Math.PI * 1.95); c.stroke(); seg(c, x + 100, 650, x + 100 + 50 * Math.cos(-1.1 - R()), 650 + 50 * Math.sin(-1.1 - R()), '#fff', 3); text(c, String(300 + (R() * 600 | 0)), x + 100, 700, 22, '#5ee35a', null, 0, 'Poppins', 700); } }
+    if (o.code) { rect(c, 900, 735, 120, 40, '#05080d', 6, 2); text(c, String(o.code), 960, 757, 26, '#ffb020', null, 0, 'Poppins', 700); }
+    if (o.alarm) { const g = c.createRadialGradient(960, 0, 50, 960, 200, 1200); g.addColorStop(0, 'rgba(255,40,30,.35)'); g.addColorStop(1, 'rgba(255,40,30,0)'); c.fillStyle = g; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0); }
+    grad(c, 780, Y1, '#2c313b', '#1c2027');
+  } },
+  airport: { floor: 860, draw(c, o, R) {   // the tarmac: a terminal far away, floodlights, a parked jet with its door. o.police = flashing lights, o.stairs = airstairs at the door
+    sky(c, o, 520); grad(c, 420, 520, '#2a3140', '#343c4c');
+    for (let x = X0; x < X1; x += 260) { rect(c, x, 400, 240, 120, '#3b4352', 4, 0); for (let k = 0; k < 6; k++) { c.fillStyle = 'rgba(255,220,150,.75)'; c.fillRect(x + 14 + k * 37, 430, 24, 50); } }
+    for (const x of [X0 + 200, 960, X1 - 200]) { seg(c, x, 520, x, 140, '#5a6270', 8); rect(c, x - 40, 120, 80, 28, '#e8eef6', 6, 2); const g = c.createRadialGradient(x, 140, 10, x, 400, 700); g.addColorStop(0, 'rgba(255,245,210,.30)'); g.addColorStop(1, 'rgba(255,245,210,0)'); c.fillStyle = g; c.fillRect(x - 700, 120, 1400, Y1); }
+    c.save(); c.beginPath(); c.moveTo(X0 - 50, 520); c.lineTo(1500, 520); c.quadraticCurveTo(1760, 525, 1820, 640); c.quadraticCurveTo(1760, 760, 1500, 770); c.lineTo(X0 - 50, 770); c.closePath(); c.fillStyle = '#eef1f5'; c.fill(); c.lineWidth = 5; c.strokeStyle = '#1b2230'; c.stroke(); c.clip();
+    c.fillStyle = '#1f4fa0'; c.fillRect(X0 - 50, 690, 2000, 30); for (let x = X0 + 40; x < 1440; x += 70) { rrect(c, x, 600, 34, 44, 14); c.fillStyle = 'rgba(255,225,160,.9)'; c.fill(); } c.restore();
+    rect(c, 1260, 580, 90, 170, '#dfe4ea', 12, 4);
+    grad(c, 770, Y1, '#3c414a', '#2b2f36'); c.strokeStyle = '#ffd23f'; c.lineWidth = 10; c.setLineDash([60, 50]); c.beginPath(); c.moveTo(X0, 960); c.lineTo(X1, 960); c.stroke(); c.setLineDash([]);
+    if (o.stairs) { c.fillStyle = '#8b95a3'; c.beginPath(); c.moveTo(1270, 750); c.lineTo(1340, 750); c.lineTo(1560, 860); c.lineTo(1440, 860); c.closePath(); c.fill(); for (let k = 0; k < 7; k++) seg(c, 1290 + k * 34, 752 + k * 16, 1350 + k * 34, 752 + k * 16, '#5c6574', 4); }
+    if (o.police) for (const x of [X0 + 140, 520, X1 - 300]) { rect(c, x - 110, 800, 220, 70, '#e8ecf2', 16, 4); rect(c, x - 70, 765, 140, 45, '#2a3344', 12, 3); rect(c, x - 110, 828, 220, 14, '#1f4fa0', 0, 0); rect(c, x - 40, 752, 36, 14, '#ff3b30', 4, 2); rect(c, x + 4, 752, 36, 14, '#2f6bff', 4, 2);
+      for (const [dx, col] of [[-22, 'rgba(255,40,40,.95)'], [22, 'rgba(40,110,255,.95)']]) { const g = c.createRadialGradient(x + dx, 759, 4, x + dx, 759, 420); g.addColorStop(0, col); g.addColorStop(.35, col.replace('.95', '.35')); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x + dx - 420, 339, 840, 840); } }
+  } },
+  airplane: { floor: 860, draw(c, o, R) {   // a jet cabin seen down the aisle: rows of seats shrinking to the back, bins, a glowing ceiling, windows, passengers (extras=)
+    if (o.view === 'side') return ENV.airplane_side.draw(c, o, R);
+    const dim = o.time === 'night' || o.lighting === 'dark' || o.lighting === 'danger', VX = 960, VY = 420, ZF = 10;
+    const P = (x, y, z) => [VX + x / z, VY + y / z];
+    const poly = (pts, fill, stroke, lw) => { c.beginPath(); pts.forEach(([x, y, z], i) => { const [a, b] = P(x, y, z); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.lineWidth = lw || 3; c.strokeStyle = stroke; c.stroke(); } };
+    const WALL = dim ? '#5d6676' : '#e3e6eb', BIN = dim ? '#7a8493' : '#f3f4f6', SEAT = '#2a5aa8', SEATD = '#1d427f', COVER = dim ? '#c7ccd4' : '#f7f8fa';
+    grad(c, Y0, Y1, WALL, dim ? '#4b5362' : '#d2d6dd');
+    // ceiling: a glowing cove between the bins
+    poly([[-640, -640, .8], [640, -640, .8], [640, -640, ZF], [-640, -640, ZF]], dim ? '#3e4a66' : '#f6e7c8');
+    const cg = c.createLinearGradient(0, Y0, 0, VY); cg.addColorStop(0, dim ? 'rgba(90,130,255,.35)' : 'rgba(255,214,150,.55)'); cg.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = cg; c.beginPath(); const [a1, b1] = P(-640, -640, .8), [a2] = P(640, -640, .8), [a3, b3] = P(640, -640, ZF), [a4] = P(-640, -640, ZF); c.moveTo(a1, b1); c.lineTo(a2, b1); c.lineTo(a3, b3); c.lineTo(a4, b3); c.closePath(); c.fill();
+    for (let z = 1; z < ZF; z += .55) poly([[-640, -640, z], [640, -640, z], [640, -640, z + .06], [-640, -640, z + .06]], dim ? 'rgba(140,170,255,.35)' : 'rgba(255,255,255,.6)');
+    for (const sgn of [-1, 1]) {
+      // overhead bins: a sloped face from the ceiling edge down to the lip
+      poly([[sgn * 640, -640, .8], [sgn * 1180, -260, .8], [sgn * 1180, -260, ZF], [sgn * 640, -640, ZF]], BIN, 'rgba(40,50,70,.25)', 2);
+      for (let z = .8; z < ZF; z += .5) { const [x0, y0] = P(sgn * 640, -640, z), [x1, y1] = P(sgn * 1180, -260, z); seg(c, x0, y0, x1, y1, 'rgba(40,50,70,.22)', Math.max(1, 3 / z)); }
+      poly([[sgn * 1180, -260, .8], [sgn * 1180, -225, .8], [sgn * 1180, -225, ZF], [sgn * 1180, -260, ZF]], dim ? '#2b3242' : '#9aa3b1');
+      // sidewall with windows
+      poly([[sgn * 1180, -225, .8], [sgn * 1180, 560, .8], [sgn * 1180, 560, ZF], [sgn * 1180, -225, ZF]], dim ? '#687182' : '#eceef2', 'rgba(40,50,70,.15)', 2);
+      const [sa, sb] = skyCols(o);
+      for (let z = 1.15; z < ZF; z += .48) { const [x, y] = P(sgn * 1180, -60, z); const w = 30 / z, h = 130 / z; c.save(); c.beginPath(); c.ellipse(x, y, w, h / 2, 0, 0, Math.PI * 2); c.fillStyle = dim ? '#4c5464' : '#c9cfd8'; c.fill(); c.beginPath(); c.ellipse(x, y, w * .7, h * .4, 0, 0, Math.PI * 2); const g = c.createLinearGradient(0, y - h / 2, 0, y + h / 2); g.addColorStop(0, sa); g.addColorStop(1, sb); c.fillStyle = g; c.fill(); c.restore(); }
+    }
+    // floor and the aisle carpet
+    poly([[-1180, 560, .8], [1180, 560, .8], [1180, 560, ZF], [-1180, 560, ZF]], dim ? '#3a4150' : '#8a93a2');
+    poly([[-210, 560, .8], [210, 560, .8], [210, 560, ZF], [-210, 560, ZF]], dim ? '#1f2a48' : '#2d4a86');
+    for (const sgn of [-1, 1]) poly([[sgn * 210, 560, .8], [sgn * 185, 560, .8], [sgn * 185, 560, ZF], [sgn * 210, 560, ZF]], dim ? '#ffd88a' : '#e9edf3');
+    // the back wall: galley curtain
+    poly([[-1180, -640, ZF], [1180, -640, ZF], [1180, 560, ZF], [-1180, 560, ZF]], dim ? '#545c6b' : '#e8eaee'); poly([[-190, -420, ZF], [190, -420, ZF], [190, 560, ZF], [-190, 560, ZF]], '#23366b');
+    // seat rows, back to front; seats face the camera
+    const pax = Math.min(.85, num0(o.extras) / 7), PR = rng(77), cols = ['#e5577a', '#f08a24', '#5aa469', '#8b5cf6', '#e9c46a', '#2a9d8f', '#c0504d', '#7a8b99', '#f4a261'];
+    const rows = []; for (let z = ZF - .6; z >= 1.02; z -= .38) rows.push(z);
+    for (const z of rows) for (const sgn of [-1, 1]) for (const sx of [330, 620, 910]) {
+      const x = sgn * sx; const L = (xx, yy) => P(x + xx, yy, z);
+      const [bx, by] = L(-130, 20), [ex, ey] = L(130, 340); rect(c, bx, by, ex - bx, ey - by, SEAT, 26 / z, Math.max(1, 4 / z)); const [hx, hy] = L(-112, 34), [hx2, hy2] = L(112, 110); rect(c, hx, hy, hx2 - hx, hy2 - hy, COVER, 14 / z, 0);
+      if (PR() < pax && z > 1.3) { const [px, py] = L(0, 0), r = 74 / z; const [qx, qy] = L(-80, 60), [qx2, qy2] = L(80, 320); rect(c, qx, qy, qx2 - qx, qy2 - qy, cols[(PR() * cols.length) | 0], 30 / z, Math.max(1, 4 / z)); circle(c, px, py, r); c.fillStyle = '#15161a'; c.fill(); for (const d of [-1, 1]) { circle(c, px + d * r * .36, py - r * .05, r * .28); c.fillStyle = '#fff'; c.fill(); circle(c, px + d * r * .36, py - r * .02, r * .12); c.fillStyle = '#15161a'; c.fill(); } }
+      const [cx0, cy0] = L(-135, 330), [cx1, cy1] = L(135, 400); rect(c, cx0, cy0, cx1 - cx0, cy1 - cy0, SEATD, 20 / z, Math.max(1, 4 / z));
+      for (const d of [-1, 1]) { const [ax, ay] = L(d * 150 - 18, 230), [ax2, ay2] = L(d * 150 + 18, 400); rect(c, ax, ay, ax2 - ax, ay2 - ay, dim ? '#8a92a0' : '#dfe3ea', 8 / z, Math.max(1, 2 / z)); }
+      const [lx, ly] = L(-100, 400), [lx2, ly2] = L(100, 560); seg(c, lx, ly, lx, ly2, '#6b7584', Math.max(1, 6 / z)); seg(c, lx2, ly, lx2, ly2, '#6b7584', Math.max(1, 6 / z));
+    }
+    if (dim) { const g = c.createLinearGradient(0, Y0, 0, Y1); g.addColorStop(0, 'rgba(40,70,160,.18)'); g.addColorStop(1, 'rgba(10,15,40,.25)'); c.fillStyle = g; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0); }
+    rect(c, 900, 160, 120, 40, '#0f5132', 6, 2); text(c, 'EXIT', 960, 180, 26, '#5bff9a', null, 0, 'Poppins', 800);
+  } },
+  airplane_side: { floor: 860, draw(c, o, R) {   // side view of a jet cabin (`@ airplane view=side`): curved sidewall with oval windows, overhead bins, seat rows, aisle carpet, EXIT sign
+    const dim = o.time === 'night' || o.light === 'dark';
+    grad(c, Y0, Y1, dim ? '#7d8796' : '#e9ecf1', dim ? '#5e6775' : '#d3d8e0');
+    // ceiling + overhead bins
+    grad(c, Y0, 150, dim ? '#6a7382' : '#f6f7f9', dim ? '#5b6472' : '#e4e8ee');
+    for (let x = X0 - 40; x < X1; x += 300) { c.save(); c.beginPath(); c.moveTo(x, 70); c.lineTo(x + 292, 70); c.lineTo(x + 292, 190); c.quadraticCurveTo(x + 146, 215, x, 190); c.closePath(); c.fillStyle = dim ? '#8a93a1' : '#fbfcfd'; c.fill(); c.lineWidth = 4; c.strokeStyle = 'rgba(30,40,60,.35)'; c.stroke(); c.restore(); rect(c, x + 110, 168, 72, 12, '#9aa3b0', 6, 0); }
+    rect(c, X0, 198, X1 - X0, 16, dim ? '#3b6fd8' : '#c9d3e2', 0, 0); if (dim) { const g = c.createLinearGradient(0, 198, 0, 330); g.addColorStop(0, 'rgba(80,130,255,.45)'); g.addColorStop(1, 'rgba(80,130,255,0)'); c.fillStyle = g; c.fillRect(X0, 198, X1 - X0, 132); }
+    for (let x = X0 + 110; x < X1; x += 300) { rect(c, x, 214, 80, 22, '#c3cad4', 8, 2); for (const d of [-18, 0, 18]) { circle(c, x + 40 + d, 225, 5); c.fillStyle = d === 0 ? '#ffd27a' : '#eef2f7'; c.fill(); } }
+    // sidewall with oval windows and shades
+    grad(c, 236, 560, dim ? '#7a8392' : '#eef0f4', dim ? '#6b7483' : '#e0e4ea');
+    for (let x = X0 + 70, k = 0; x < X1; x += 250, k++) { rrect(c, x - 6, 276, 112, 160, 54); c.fillStyle = dim ? '#5a6270' : '#cfd5de'; c.fill(); c.save(); rrect(c, x + 8, 290, 84, 132, 42); c.clip(); const [a, b] = skyCols(o); grad(c, 290, 422, a, b); clouds(c, o, 330, 2, k + 3); if (k % 3 === 1) rect(c, x + 8, 290, 84, 66, dim ? '#4b5260' : '#e9ecf0', 0, 0); c.restore(); rrect(c, x + 8, 290, 84, 132, 42); c.lineWidth = 6; c.strokeStyle = dim ? '#4a5160' : '#b8c0cb'; c.stroke(); }
+    // seat rows in profile (headrest covers, armrests)
+    for (let x = X0 - 20; x < X1; x += 250) { c.save(); c.translate(x, 0);
+      c.fillStyle = '#26457e'; c.beginPath(); c.moveTo(40, 480); c.quadraticCurveTo(30, 470, 52, 462); c.lineTo(92, 462); c.quadraticCurveTo(104, 470, 96, 486); c.lineTo(112, 700); c.lineTo(58, 700); c.closePath(); c.fill(); c.lineWidth = 4; c.strokeStyle = '#18294d'; c.stroke();
+      rect(c, 44, 462, 56, 46, dim ? '#c9ced6' : '#f7f8fa', 12, 2);
+      rect(c, 70, 690, 150, 46, '#2f5296', 14, 3); rect(c, 96, 650, 110, 14, '#6b7584', 6, 2); rect(c, 104, 734, 12, 70, '#5b6472', 3, 0); rect(c, 186, 734, 12, 70, '#5b6472', 3, 0);
+      c.restore(); }
+    // EXIT sign
+    rect(c, 1520, 118, 120, 44, '#0f5132', 6, 3); text(c, 'EXIT', 1580, 141, 30, '#5bff9a', null, 0, 'Poppins', 800);
+    // aisle carpet with floor-path lights
+    grad(c, 800, Y1, dim ? '#2e3a58' : '#3e4f78', dim ? '#232c44' : '#2f3c5e'); c.fillStyle = 'rgba(255,255,255,.06)'; for (let x = X0; x < X1; x += 40) for (let y = 820; y < Y1; y += 40) if (((x + y) / 40 | 0) % 2) c.fillRect(x, y, 20, 20);
+    for (let x = X0 + 30; x < X1; x += 90) { rect(c, x, 806, 30, 8, dim ? '#ffe28a' : '#d9dee6', 4, 0); }
   } },
   car: { floor: 1080, draw(c, o, R) {
     sky(c, o, 700); clouds(c, o, 120, 3); buildings(c, o, 700, rng(5), true); grad(c, 690, 800, '#6b7078', '#555a62');
