@@ -421,6 +421,22 @@ def run(script_path, project_dir):
         iw = sum(len((l if isinstance(l, str) else l['text']).split()) for sc in intro for l in sc.get('lines', []))
         isec = iw / 2.7 + len(intro) * .45
         if isec > 35: print(f'  ! hook runs about {isec:.0f} s before chapter 1: keep it under 35 s (gain + catch + open question), cut about {(isec - 30) * 2.7:.0f} words')
+        # after the hook the story must go on from the hook's moment, not jump back to a calm "before"
+        import re as _re
+        ch1 = story['scenes'][len(intro):len(intro) + 2]
+        txt = ' '.join((l if isinstance(l, str) else l['text']) for sc in ch1 for l in sc.get('lines', []))
+        back = _re.search(r"\b(\w+ (?:minutes|hours|days|weeks|months|years) (?:earlier|before|ago)|earlier that|let'?s go back|rewind|it all (?:started|began)|everything (?:is|was) (?:perfect|normal|fine)|a normal (?:day|morning|night))\b", txt, _re.I)
+        def _mins(t):
+            m = _re.match(r'\s*(\d{1,2}):(\d\d)\s*([AP]M)?', t or '', _re.I)
+            if not m: return None
+            h = int(m.group(1)) % 12 + (12 if (m.group(3) or '').upper() == 'PM' else 0)
+            return h * 60 + int(m.group(2))
+        hook_txt = ' '.join((l if isinstance(l, str) else l['text']) for sc in intro for l in sc.get('lines', []))
+        hook_t = [_mins(m) for m in _re.findall(r'\d{1,2}:\d\d\s*[AP]M', hook_txt, _re.I)]
+        ch_t = _mins((story['scenes'][len(intro)].get('chapter') or {}).get('kick'))
+        if back or (hook_t and ch_t is not None and ch_t < min(hook_t)):
+            why = f'"{back.group(0)}"' if back else 'chapter 1 is set before the hook\'s time'
+            print(f'  ! chapter 1 jumps back in time after the hook ({why}): keep going from the hook\'s moment and drop the calm "before" scene (viewers leave in the dip)')
     for e in errors: print('  !! ' + e)
     return story, errors
 

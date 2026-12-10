@@ -167,7 +167,13 @@ before writing the script (then `wis review` the cards).
 - **Open on tension, not routine.** First shot = the moment things change, not a normal morning before it.
 - **Chapter 1 escalates every shot.** No lists of similar small gags (bus, office, printer...): one example, then a
   bigger one, then the first big turn. Cut anything that repeats a beat the viewer already got.
-- `wis board` warns when the part before the first `##` chapter runs over ~35 s.
+- **No flashback after the hook.** Chapter 1 goes on from the hook's moment, never "15 minutes earlier, everything
+  was perfect". Give the backstory in a clause while the crisis runs ("you were at dinner with your mom when..."). A
+  cruise-ship video jumped back to a calm dinner at 0:31; the crisis restarted at ~1:45 and the average view was 1:53.
+- **Ask the viewer one real question around 3:00.** At the first hard choice, let `you` (or the narrator) ask "What
+  would you do: ...?" with two options on screen (`compare` or `list`), and repeat that question in the pinned comment.
+  Videos with no comments get no social proof; a choice to argue about gets the first ones.
+- `wis board` warns when the part before the first `##` chapter runs over ~35 s, and when chapter 1 jumps back in time ("earlier", "everything was perfect", a clock time before the hook's).
 - Show, don't decorate: the action on screen is what the sentence says (eats → `eat`, can't sleep → `lie` + `zzz`).
 - Alternate: person shot → number shot (`void` + counter/big/chart) → two-person scene → back.
 - Two people talking: `two_shot`; one explaining: `medium on=doc`; reveals: `close you push` + `shocked@word`.
