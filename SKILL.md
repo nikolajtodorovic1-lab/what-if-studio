@@ -33,7 +33,9 @@ job without stopping for approval unless the idea is unclear; show the script to
 2. **Research.** Look up the real numbers, facts and studies (WebSearch). Use round, defensible figures and say
    "about", "around", "studies suggest" where it's uncertain. Never invent statistics, quotes or studies.
 3. **Length.** Words needed ≈ `minutes × 150` (the voice speaks ~2.7 words/s; shots add pauses). `wis board` prints the
-   exact target for the header's `minutes:`. Write within ±5 % of it; `wis fit` does the rest.
+   rough target for the header's `minutes:`. The length is a guide, not a goal: the story decides, and 8:37 or
+   9:12 is fine. Do not pad or slow the voice to hit a round number. Use `wis timeline <slug>` (natural speed and pauses)
+   instead of `wis fit`; use `wis fit` only when the user asks for an exact length.
 4. **Script** → `projects/<slug>/script.txt` (format below). A new shot every 1-2 sentences (≈ every 4-8 s), so an
    8-minute video has ~80-110 shots. A new idea gets a new setup: change the place, action, camera or overlay.
    Put a visual on every number (counter, timer, big, chart, bar, compare). Mark the one word per sentence that
@@ -44,7 +46,7 @@ job without stopping for approval unless the idea is unclear; show the script to
    ```
    .\wis.cmd board <slug>      # script -> story.json; fix every error it prints
    .\wis.cmd voice <slug>      # Chatterbox voice + Parakeet word timings (cached per line; misheard lines are re-made)
-   .\wis.cmd fit <slug>        # lands the length: voice speed 0.92-1.10, then pauses. Says how many words to add/cut if still off
+   .\wis.cmd timeline <slug>   # natural length (default). `wis fit <slug>` only for an exact length the user asked for
    .\wis.cmd validate <slug>
    .\wis.cmd review <slug>     # contact sheet of every ~8th shot -> LOOK at it (Read the jpg) before the full render
    .\wis.cmd render <slug>     # ~150 fps with NVENC; only changed shots re-render
